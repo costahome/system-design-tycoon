@@ -196,7 +196,7 @@
   function toolsRow(ui, e) {
     const L = ui.L, on = TOOLS.filter(t => toolOn(L, e, t));
     const note = lastTool && lastTool.e === e.id ? `<div class="toolnote" style="--c:${lastTool.col}"><b>${SDT.esc(lastTool.name)}</b> ${SDT.esc(lastTool.note)}</div>` : '';
-    return `<div class="ec-row tools"><span class="bk">Design moves</span><div class="bchips">${on.map(t => `<button type="button" class="tchip" style="--c:${t.col}" data-untool="${e.id}|${t.id}" title="${SDT.esc(toolNote(L, e, t))} · tap to remove">${SDT.esc(t.name)} ×</button>`).join('')}${on.length ? '' : `<span class="tdrop-hint">${phoneTools() ? 'tap + tool to add a design move' : 'drag a tool from the toolbox here'}</span>`}<button type="button" class="fchip add tpick-btn" data-toolpick="${e.id}">${toolPick === e.id ? '− close' : '+ tool'}</button></div>
+    return `<div class="ec-row tools"><span class="bk">Design moves${questOn() ? ' <small class="bk-sub">rules: unique, expiry, status, history…</small>' : ''}</span><div class="bchips">${on.map(t => `<button type="button" class="tchip" style="--c:${t.col}" data-untool="${e.id}|${t.id}" title="${SDT.esc(toolNote(L, e, t))} · tap to remove">${SDT.esc(t.name)} ×</button>`).join('')}${on.length ? '' : `<span class="tdrop-hint">${phoneTools() ? 'tap + tool to add a design move' : 'drag a tool from the toolbox here'}</span>`}<button type="button" class="fchip add tpick-btn" data-toolpick="${e.id}">${toolPick === e.id ? '− close' : '+ tool'}</button></div>
       ${toolPick === e.id ? `<div class="toolpick">${toolsFor(L).filter(t => !on.includes(t)).map(t => `<button type="button" class="tpick" style="--c:${t.col}" data-tool="${e.id}|${t.id}"><b>${SDT.esc(t.name)}</b><small>${SDT.esc(t.d)}</small></button>`).join('')}</div>` : ''}${note}</div>`;
   }
   const phoneTools = () => matchMedia('(max-width: 700px)').matches;
@@ -233,8 +233,9 @@
     const callRow = game() ? toolsRow(ui, e) : calls.length ? `<div class="ec-row calls"><span class="bk">Design calls</span><div class="clist">${calls.map(c => { const a = (e.calls || {})[c.id];
       return `<div class="call ${a ? 'set' : ''}"><span class="cq">${SDT.esc(c.q)}</span><span class="cbtn"><button type="button" class="achip ${a === 'yes' ? 'on' : ''}" data-call="${e.id}:${c.id}:yes">Yes</button><button type="button" class="achip ${a === 'no' ? 'on' : ''}" data-call="${e.id}:${c.id}:no">No</button></span>
         <p class="cimp"><span class="${a === 'yes' ? 'pick' : ''}"><b>Yes:</b> ${SDT.esc(c.ifYes || '')}</span><span class="${a === 'no' ? 'pick' : ''}"><b>No:</b> ${SDT.esc(c.ifNo || '')}</span></p></div>`; }).join('')}</div></div>` : '';
-    return `<div class="ec-row"><span class="bk">Fields</span><div class="bchips"><span class="fchip fixed">id</span>${fk}${extra.map(chip).join('')}<button type="button" class="fchip add" data-open="${e.id}">${label}</button></div>
-        ${exp ? `<div class="stdbox"><div class="bchips">${stdOn.map(chip).join('')}</div>${pal.length ? `<div class="palette bchips">${pal.map(f => `<button type="button" class="fchip" data-f="${e.id}:${f}">${SDT.esc(SDT.snake(f))}</button>`).join('')}</div>` : ''}
+    const q = questOn();
+    return `<div class="ec-row"><span class="bk">Fields${q ? ` <small class="bk-sub">what each ${SDT.esc(nm(L, e.id))} stores · tap one to remove it</small>` : ''}</span><div class="bchips"><span class="fchip fixed">id</span>${fk}${q ? stdOn.map(chip).join('') : ''}${extra.map(chip).join('')}<button type="button" class="fchip add" data-open="${e.id}">${q ? (exp ? '▾ close' : '+ field') : label}</button></div>
+        ${exp ? `<div class="stdbox">${q ? '' : `<div class="bchips">${stdOn.map(chip).join('')}</div>`}${pal.length ? `<div class="palette bchips">${pal.map(f => `<button type="button" class="fchip" data-f="${e.id}:${f}">${SDT.esc(SDT.snake(f))}</button>`).join('')}</div>` : ''}
           <p class="fine">Standard fields are filled in for you. Add or remove any to see what changes; it rarely decides the outcome.</p>${flagsRow(e, d)}</div>` : ''}</div>${callRow}`;
   }
 
@@ -329,7 +330,7 @@
       const others = new Set(); e.links.forEach(l => others.add(l)); ents.forEach(c => { if (c.links.includes(e.id) && !E.entDef(L, c.id).line) others.add(c.id); if (E.entDef(L, c.id).line && c.links.includes(e.id)) c.links.filter(x => x !== e.id).forEach(x => others.add(x)); });
       const direct = o => e.links.includes(o) || (E.ent(L, S, o) || { links: [] }).links.includes(e.id);
       const openHere = relOpen === e.id, cand = ents.filter(o => o.id !== e.id && !E.entDef(L, o.id).decoy && !E.entDef(L, o.id).line && !direct(o.id));
-      return `<div class="ec-row"><span class="bk">Relationships</span><div class="bchips">${[...others].map(o => (direct(o) ? pill(L, S, e.id, o, 'direct') : '') + pill(L, S, e.id, o, 'line')).join('')}<button type="button" class="fchip add" data-rel="${e.id}">${openHere ? '− close' : '+ relate'}</button></div>
+      return `<div class="ec-row"><span class="bk">Relationships${questOn() ? ` <small class="bk-sub">how ${SDT.esc(nm(ui.L, e.id))} connects to other entities</small>` : ''}</span><div class="bchips">${[...others].map(o => (direct(o) ? pill(L, S, e.id, o, 'direct') : '') + pill(L, S, e.id, o, 'line')).join('')}<button type="button" class="fchip add" data-rel="${e.id}">${openHere ? '− close' : '+ relate'}</button></div>
         ${openHere ? `<div class="relbox"><div class="bchips"><span class="fine">${me} relates to…</span>${cand.map(o => `<button type="button" class="achip" data-pair="${e.id}|${o.id}|ab">${SDT.esc(nm(L, o.id))}</button>`).join('') || '<span class="fine">nothing else on the table</span>'}</div><p class="fine">Pick one; then tap either end of the new link to say one or many. On a computer you can also drag “⇢ relate” onto another card.</p></div>` : ''}</div>`;
     }
     const chips = [];
@@ -350,7 +351,7 @@
           <p class="fine">Belongs to one: this side gets a key column. Has many: the other side gets the key. Many with many: a line item goes between them, one row per pairing. One per: one side keeps the other's key, though the two could also be one entity.</p>`; }
       pick += '</div>';
     }
-    return `<div class="ec-row"><span class="bk">Relationships</span><div class="bchips">${chips.join('')}<button type="button" class="fchip add" data-rel="${e.id}">${openHere ? '− close' : '+ relate'}</button></div>${pick}</div>`;
+    return `<div class="ec-row"><span class="bk">Relationships${questOn() ? ` <small class="bk-sub">how ${SDT.esc(nm(ui.L, e.id))} connects to other entities</small>` : ''}</span><div class="bchips">${chips.join('')}<button type="button" class="fchip add" data-rel="${e.id}">${openHere ? '− close' : '+ relate'}</button></div>${pick}</div>`;
   }
 
   function card(ui, e) {
@@ -362,12 +363,32 @@
       <div class="ec-h">${e.plate ? `<span class="ec-pl pl-${e.plate}" title="${SDT.esc((PLATES.find(p => p.k === e.plate) || {}).name || '')} (PLATES)">${e.plate}</span>` : ''}<b>${SDT.esc(E.entName(L, S, e.id))}</b><span class="kind" title="${SDT.esc(kind)}">${SDT.esc(kind.split(' (')[0])}</span>${game() && !d.decoy ? `<span class="lhandle" draggable="true" data-draglink="${e.id}" title="Drag onto another entity to relate them">⇢ relate</span>` : ''}<button type="button" class="x" data-rm="${e.id}" aria-label="Remove ${SDT.esc(d.name)}">${SDT.icon('x', 14)}</button></div>
       <p class="fine">${d.decoy ? '' : `<code class="tbl" title="Table name">${SDT.esc(E.table(L, S, e.id))}</code> · `}${SDT.esc(d.hint || '')}</p>
       ${d.decoy && d.why ? `<p class="ec-why">${SDT.icon('search', 13)} ${SDT.esc(d.why)}</p>` : ''}
+      ${game() ? goalBlock(ui, e) : ''}
       ${d.decoy ? '' : `${game() ? gameFields(ui, e, d, fks, pal) : `<div class="ec-row"><span class="bk">Fields</span><div class="bchips"><span class="fchip fixed">id</span>${fks.map(l => `<span class="fchip fk ${snapFk === e.id + ':' + l ? 'snap' : ''}" title="From: belongs to ${SDT.esc(E.entDef(L, l).name)}">${SDT.snake(E.fk(l))}</span>`).join('')}${e.fields.map(f => `<button type="button" class="fchip on" data-f="${e.id}:${f}" title="Tap to remove">${SDT.esc(SDT.snake(f))}</button>`).join('')}${pal.length ? `<button type="button" class="fchip add" data-open="${e.id}">${open === e.id ? '− close' : '+ field'}</button>` : ''}</div>
         ${open === e.id ? `<div class="palette bchips">${pal.map(f => `<button type="button" class="fchip" data-f="${e.id}:${f}">${SDT.esc(SDT.snake(f))}</button>`).join('')}</div>` : ''}</div>`}
       ${d.line ? `<div class="ec-row"><span class="bk">Joins</span><div class="bchips">${e.links.map(l => `<button type="button" class="achip on" data-link="${e.id}:${l}" title="Tap to unlink">${SDT.esc(E.entDef(L, l).name)} ×</button>`).join('')}${e.links.length < 2 ? joinPick(ui, e) : ''}</div></div>` : relRow(ui, e)}
       ${d.history && !game() ? `<div class="ec-row hist"><span class="bk">Design question</span><p class="hq">${SDT.esc(d.history.q)}</p><div class="bchips">${['one', 'each'].map(k => { const on = k === 'each' ? !!e.flags.appendOnly : (e.hist === 'one' && !e.flags.appendOnly); return `<button type="button" class="achip ${on ? 'on' : ''}" data-hist="${e.id}:${k}">${SDT.esc(d.history[k].label)}</button>`; }).join('')}</div>${e.flags.appendOnly || e.hist === 'one' ? `<p class="fine hnote">${SDT.esc(d.history[e.flags.appendOnly ? 'each' : 'one'].note)}</p>` : ''}</div>` : ''}
       ${game() ? '' : flagsRow(e, d)}`}
-      ${game() ? cardStories(ui, e) : ''}
+      ${game() ? (goalBlock(ui, e) ? '' : cardStories(ui, e)) : ''}
+    </div>`;
+  }
+  /* In the quest, an entity's card starts with what it is for (Dec 8: "you tap to edit it, and then it's not clear
+     what to do; everything is hidden behind a collapsed thing"): the requirement it serves, whether its data stories
+     can happen, the stories themselves (open), and the three things you can change, each with a one-line why.
+     The story and its complaint are the clue; nothing says which field or rule is missing. */
+  function goalBlock(ui, e) {
+    if (!questOn() || E.entDef(ui.L, e.id).decoy) return '';
+    const L = ui.L, gs = goals(ui).filter(x => x.found && (L.needs[x.fid] || []).includes(e.id));
+    const g = gs.find(x => x.fid === qFid) || gs.find(x => !x.done) || gs[0];
+    if (!g || !g.st.length) return '';
+    const n = nm(L, e.id), bad = g.st.filter(r => !r.ok), sc = E.storyCheck(L, ui.S);
+    const row = r => storyRow(ui, r, sc.stories.indexOf(r), { open: !r.ok, quest: true });
+    return `<div class="ec-goal ${g.done ? 'done' : ''}" style="--c:${reqCol(L, ui.S, g.fid)}">
+      <div class="ecg-h">${g.done ? '✓' : '🎯'} ${g.done ? `“${SDT.esc(g.f.title)}” works` : `Make “${SDT.esc(g.f.title)}” work`}</div>
+      <p class="ecg-st"><b>${g.okN} of ${g.st.length}</b> data stor${g.st.length === 1 ? 'y' : 'ies'} can happen${g.done ? '. Nothing left to change here.' : '.'}</p>
+      ${g.done ? '' : `<p class="ecg-how">Change what ${SDT.esc(n)} stores, its rules or how it connects (below). A story turns ✓ the moment it can happen.</p>`}
+      <ul class="slist ecg-list">${(bad.length ? bad : g.st).map(row).join('')}</ul>
+      ${bad.length && bad.length < g.st.length ? `<p class="fine">${g.st.length - bad.length} more already work${g.st.length - bad.length === 1 ? 's' : ''}.</p>` : ''}
     </div>`;
   }
   /* Game focus: the data stories that start from this entity, right on its card. */
@@ -605,7 +626,8 @@
     const el2 = root.querySelector(sel);
     if (el2 && y != null) window.scrollBy(0, el2.getBoundingClientRect().top - y);
   }
-  function storyRow(ui, r, k) {
+  function storyRow(ui, r, k, opt) {
+    opt = opt || {};
     const L = ui.L, S = ui.S, v = L.validate || {};
     const ran = S.model.lastRun != null, stale = ran && S.model.lastRun !== snap(S), live = SDT.scenes && SDT.scenes.on();
     const mk = ran || live, sid = r.st.id || r.st.title, o = v.one || {};
@@ -620,7 +642,7 @@
     const from = (r.st.fids || []).filter(f => E.inScope(S, f)).map(f => (L.features.find(x => x.id === f) || {}).title).filter(Boolean);
     let failAt = -1; if (tr) failAt = tr.lines.findIndex(x => x.miss);
     const plan = E.storyLines(L, S, r.st).map(x => x.sql);
-    const openIt = play || openStories.has(sid);
+    const openIt = play || openStories.has(sid) || (opt.open && !closedStories.has(sid));
     const summary = tr ? (old ? 'last run is out of date' : failAt >= 0 ? `last run: stopped at step ${failAt + 1} of ${tr.lines.length}` : (tr.lines.length === 1 ? 'last run: it worked' : `last run: all ${tr.lines.length} steps worked`)) : 'not run yet';
     const steps = tr ? `<ol class="trace ${play ? 'play' : ''} ${old ? 'old' : ''}">${tr.lines.map((x, i) => `<li class="${failAt >= 0 && i > failAt ? 'unreached' : x.miss ? 'bad' : 'good'}" style="--i:${i}"><span class="tk">${failAt >= 0 && i > failAt ? '·' : x.miss ? '✗' : '✓'}</span><code>${SDT.esc(x.sql)}</code></li>`).join('')}</ol>
       <div class="sline ${play ? 'late' : ''}" style="--i:${tr.lines.length}"><svg viewBox="-24 -44 48 74" width="30" height="40" aria-hidden="true">${SDT.drawCharacter(r.st.who || 'customer', 0, 0, tr.ok ? 'happy' : 'sweat')}</svg><span class="bub">${SDT.esc(tr.ok ? r.st.win : r.st.lose)}</span></div>
@@ -630,7 +652,7 @@
         <details class="sdet" data-sdet="${SDT.esc(sid)}" ${openIt ? 'open' : ''}><summary>Steps (${plan.length}) · ${summary}</summary>
           ${steps || `<ol class="trace plan">${plan.map((q, i) => `<li style="--i:${i}"><span class="tk">${i + 1}</span><code>${SDT.esc(q)}</code></li>`).join('')}</ol><div class="fine">Run it to see which steps work.</div>`}
         </details>
-        <div class="srow-act"><label class="must ${must ? 'on' : ''}"><input type="checkbox" data-must="${SDT.esc(sid)}" ${must ? 'checked' : ''}> Must work to ship</label>
+        <div class="srow-act">${opt.quest ? '' : `<label class="must ${must ? 'on' : ''}"><input type="checkbox" data-must="${SDT.esc(sid)}" ${must ? 'checked' : ''}> Must work to ship</label>`}
         ${o.cost ? `<button type="button" class="btn small runone" data-runone="${k}">▶ <span class="lbl">${tr ? 'Run it again' : 'Run this story'}</span><span class="lbs">Run</span> <span class="cost">${SDT.checkCost(L, 1)}</span></button>` : ''}</div></div></li>`;
   }
   /* Which card a story sits on (its first entity), and whether a core entity it
@@ -679,7 +701,7 @@
 
   /* Game focus: free live marks on the stories (whether, not why). When an edit makes
      a story possible, its customer says so in the room. */
-  let prevOk = null, flipped = [], justRan = new Set(), waitOpen = null, openStories = new Set();
+  let prevOk = null, flipped = [], justRan = new Set(), waitOpen = null, openStories = new Set(), closedStories = new Set();
   function storyFlips(ui) {
     if (!(SDT.scenes && SDT.scenes.on())) return;
     const sc = E.storyCheck(ui.L, ui.S), now = sc.stories.filter(r => r.ok).map(r => r.st.id || r.st.title);
@@ -1000,7 +1022,7 @@
     requestAnimationFrame(() => { pack(root); drawLines(root, ui); wireMap(root, ui); if (!ui.S.model.carried && SDT.carry.due(ui.S, 'model') && root.querySelector('[data-bpm]') && E.buildable(ui.L, ui.S).length) { SDT.carry.mark(ui.S, 'model'); setTimeout(() => runCarry(root, ui), 250); } const on = root.querySelector('.bpwork:not([hidden]) .tbox.on'); if (on) on.scrollIntoView({ inline: 'center', block: 'nearest' }); });
     root.querySelectorAll('details[data-stories]').forEach(d => d.addEventListener('toggle', () => { storiesOpen[d.dataset.stories] = d.open; pack(root); drawLines(root, ui); }));
     if (!root._lines) { root._lines = true; window.addEventListener('resize', () => { if (document.body.dataset.phase === 'model') drawLines(root, ui); }); }
-    root.querySelectorAll('[data-sdet]').forEach(d => d.addEventListener('toggle', () => { if (d.open) openStories.add(d.dataset.sdet); else openStories.delete(d.dataset.sdet); }));
+    root.querySelectorAll('[data-sdet]').forEach(d => d.addEventListener('toggle', () => { if (d.open) { openStories.add(d.dataset.sdet); closedStories.delete(d.dataset.sdet); } else { openStories.delete(d.dataset.sdet); closedStories.add(d.dataset.sdet); } }));
   }
 
   /* Joy: a feature whose data now has a home pops and its pitcher cheers. */

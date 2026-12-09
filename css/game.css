@@ -4031,3 +4031,12 @@ body[data-dock="right"] #scene.docked:not(:has(.wall.showing-slide)),body[data-d
 .ap-stw{margin-top:6px;font:600 12px Nunito,sans-serif;color:#3d4b5c}.ap-stw summary{cursor:pointer;min-height:24px}
 @media (max-width:420px){.ap-styl{grid-template-columns:1fr}}
 @media (prefers-reduced-motion:reduce){.ap-style.nudge{animation:none}}
+/* Entity card in the quest: what it is for comes first (Dec 8). */
+.ec-goal{margin:4px 0 12px;padding:10px 12px 8px;border-radius:14px;background:#fffbe6;border:2px solid var(--c,#e7b416);color:#1d2a3a}
+.ec-goal.done{background:#eefaf2;border-color:#2e9e5b}
+.ecg-h{font:700 16px Fredoka,Nunito,sans-serif}
+.ecg-st{margin:4px 0 2px;font:600 13px Nunito,sans-serif}
+.ecg-how{margin:2px 0 6px;font:600 13px Nunito,sans-serif;color:#3d4b5c}
+.ec-goal .slist{margin:6px 0 2px}
+.bk .bk-sub{display:block;margin-top:1px;font:600 12px Nunito,sans-serif;text-transform:none;letter-spacing:0;color:#4a5868}
+@media (max-width:700px){.quest .bpm-pop{height:auto;top:8px}}

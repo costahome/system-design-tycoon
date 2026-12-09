@@ -1071,7 +1071,11 @@
     if (cb === 'client' || ca === 'queue' || cb === 'queue' || cb === 'deliver' || cb === 'realtime') return 'one';
     return 'rr';
   };
-  E.kindOf = (L, S, a, b) => ((S.build.kinds || {})[a + '>' + b]) || E.kindDefault(L, S, a, b);
+  /* Two meanings share this name: an entity's kind (L, S, entity) and a call's kind (L, S, from, to). The call
+     version used to replace the entity one, so entity cards read "rr" (request and reply) instead of their kind. */
+  const entKind = E.kindOf;
+  E.entKind = entKind;
+  E.kindOf = (L, S, a, b) => a && typeof a === 'object' ? entKind(L, S, a) : (((S.build.kinds || {})[a + '>' + b]) || E.kindDefault(L, S, a, b));
   /* Which calls make sense, as facts: who can start a call to whom, and how. Stores never call
      anything; only a push hub or a delivery network reaches back to the client on its own; a
      two-way stream is a client holding a connection to a push hub. Anything else does not light
