@@ -684,9 +684,16 @@
     return `<div class="ha-link" style="--rq:${SDT.reqColor(L, drawFid)}" role="group" aria-label="Creating links for ${SDT.esc(reqTitle(L, drawFid))}">
       <span class="ha-k">🔗 ${SDT.esc(reqTitle(L, drawFid).toUpperCase())}${n ? ` · CALL ${k + 1} OF ${n}` : ''}${op ? ` · ${SDT.esc(callName(op).toUpperCase())}` : ''}</span>
       ${ep ? `<code>${SDT.esc(E.epLine(L, ep))}</code>` : ''}
-      <b class="ha-q">${m && m.working ? '✓ This screen works end to end. Walk it, or keep linking.' : `Where does it go after ${SDT.esc(hn)}? Tap it on the map.`}</b>
-      <div class="ha-trail">${tr.map(x => `<span>${SDT.esc(x)}</span>`).join('<i aria-hidden="true">→</i>')}<i aria-hidden="true">→</i><span class="q">?</span></div>
+      <b class="ha-q">${m && m.working ? '✓ This screen works end to end. Walk it, or keep linking.' : `Where does the request go after <span class="ha-at">${SDT.esc(hn)}</span>? Tap that component on the map.`}</b>
+      ${linksList(ui, drawFid)}
       <div class="ha-acts">${drawLog.some(x => x[0] === drawFid) ? '<button type="button" class="btn small" data-rqundo="1">↶ Undo</button>' : ''}<button type="button" class="btn small" data-hadd="1">🧩 Add a component</button>${k < n - 1 ? `<button type="button" class="btn small" data-hnext="1">Next call ›</button>` : ''}${m && m.working ? `<button type="button" class="btn small primary" data-walk="${drawFid}">▶ Walk it</button>` : ''}<button type="button" class="btn small ${m && m.working ? '' : 'primary'}" data-rqdone="1">Done</button></div></div>`;
+  }
+  /* Dec 8 ("it's not intuitive how to link components or remove links"): the screen's links are listed one per
+     row, each with ✕ to remove it; tapping a component's name in the list carries on from there (to branch). */
+  function linksList(ui, fid) {
+    const L = ui.L, S = ui.S, es = S.build.paths[fid] || [], nodes = E.nodes(L, S), nm = id => E.nodeName(nodes.find(n => n.id === id) || { id }), h = head || 'internet';
+    const nb = id => `<button type="button" class="ha-node ${id === h ? 'at' : ''}" data-pshead="${SDT.esc(id)}" aria-label="Carry on from ${SDT.esc(nm(id))}" title="Carry on from here">${SDT.esc(nm(id))}</button>`;
+    return `<div class="ha-links"><div class="ha-lh">Links for this screen <small>${es.length ? 'tap a name to carry on from there · ✕ removes a link' : 'none yet'}</small></div>${es.length ? `<ol>${es.map(([a, b]) => `<li>${nb(a)}<i aria-hidden="true">→</i>${nb(b)}<button type="button" class="ha-rm" data-rqoff="${SDT.esc(fid)}|${SDT.esc(a)}>${SDT.esc(b)}" aria-label="Remove the link from ${SDT.esc(nm(a))} to ${SDT.esc(nm(b))}">✕</button></li>`).join('')}</ol>` : `<p class="fine">Every request starts at ${SDT.esc(nm('internet'))}. Tap the first component it reaches.</p>`}</div>`;
   }
   function appHtml(ui) {
     const fs = reqs(ui), ok = fs.filter(f => ['walked', 'peak'].includes(scrState(ui, f))).length, dock = !phone();
@@ -1045,7 +1052,7 @@
         if (kb) { const [ab, k] = kb.dataset.kind.split('|'); S.build.kinds = Object.assign({}, S.build.kinds, { [ab]: k }); ui.save(); SDT.sound.play('click'); draw(root, ui); ui.refresh(); return; }
         if (rqd) { drawFid = null; head = null; SDT.sound.play('click'); draw(root, ui); tilt(root, ui); return; }
         if (rqu) { const i = drawLog.map(x => x[0]).lastIndexOf(drawFid); if (i >= 0) { const [f, a, c] = drawLog.splice(i, 1)[0]; pathOff(ui, f, a, c); head = a; ui.save(); SDT.sound.play('click'); draw(root, ui); ui.refresh(); } return; }
-        if (rqo) { const [f, ac] = rqo.dataset.rqoff.split('|'), [a, c] = ac.split('>'); pathOff(ui, f, a, c); roadSel = E.pathFids(S, a, c).length ? roadSel : null; ui.save(); SDT.sound.play('click'); draw(root, ui); ui.refresh(); say(ui, `${reqTitle(L, f)} no longer goes this way.`); return; }
+        if (rqo) { const [f, ac] = rqo.dataset.rqoff.split('|'), [a, c] = ac.split('>'); pathOff(ui, f, a, c); drawLog = drawLog.filter(x => !(x[0] === f && x[1] === a && x[2] === c)); if (drawFid === f && head && head !== 'internet' && !E.onPath(S, f, head)) head = E.onPath(S, f, a) || a === 'internet' ? a : 'internet'; roadSel = E.pathFids(S, a, c).length ? roadSel : null; ui.save(); SDT.sound.play('click'); draw(root, ui); ui.refresh(); say(ui, `${reqTitle(L, f)} no longer goes this way.`); return; }
         /* Drawing a path: tap the next building it calls; a building already on the path is where it carries on from. */
         if (drawFid && !placing && !moving && b) {
           /* A building back up the path (or one you already call from here) is where the path carries on
