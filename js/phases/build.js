@@ -663,7 +663,7 @@
     const L = ui.L, ks = shopOf(L, ui.S);
     const item = k => { const st = SDT.componentStats(k); return `<span class="ht-w"><button type="button" class="ht-i ${placing === k ? 'on' : ''}" data-shop="${k}" draggable="true" title="${SDT.esc(st.blurb || '')}"><span class="si-ico c-${st.cat}">${SDT.icon(SDT.catIcon(k), 15)}</span><span class="ht-n">${SDT.esc(SDT.skinName(k, true))}</span><span class="ht-c">${SDT.money(st.cost)} · ${st.days}d</span></button><button type="button" class="sinfo" data-learn="${k}" aria-label="About ${SDT.esc(SDT.skinName(k, true))}">i</button></span>`; };
     const from = linkAdd ? E.nodeName(E.nodes(L, ui.S).find(n => n.id === linkAdd) || { id: linkAdd }) : '';
-    return `<div class="hld-tray ${linkAdd ? 'ask' : ''}" role="toolbar" aria-label="Components: tap one, then a free spot on the map"><div class="ht-h"><b>🧩 Components</b><small>${linkAdd ? `pick one: it's linked from ${SDT.esc(from)}` : 'tap one, then a free spot'}</small>${linkAdd ? '<button type="button" class="btn small ghost" data-hadd="0">Cancel</button>' : ''}</div><div class="ht-list">${ks.map(item).join('')}</div></div>`;
+    return `<div class="hld-tray ${linkAdd ? 'ask' : ''}" role="toolbar" aria-label="Components: tap one, then a free spot on the map"><div class="ht-h"><b>🧩 Components <span class="ht-n0">${ks.length}</span></b><small>${linkAdd ? `pick one: it's linked from ${SDT.esc(from)}` : 'tap one, then a free spot'}</small>${linkAdd ? '<button type="button" class="btn small ghost" data-hadd="0">Cancel</button>' : ''}</div><div class="ht-scroll"><button type="button" class="ht-arr l" data-htscroll="-1" aria-label="Scroll components left" tabindex="-1">‹</button><div class="ht-list">${ks.map(item).join('')}</div><button type="button" class="ht-arr r" data-htscroll="1" aria-label="More components" tabindex="-1">›</button></div></div>`;
   }
   function appHelp(ui) {
     const rv = ui.L.review || {}, x = E.W(ui.L, ui.S).dropX || 10;
@@ -721,7 +721,7 @@
     const solo = game();
     root.innerHTML = `<div class="build ${solo ? 'solo' : ''}">
       <section class="panel boardp ${fe ? 'editing' : ''} ${AO ? 'appon ' + (phone() ? 'phone' : 'docked') : ''}" ${fe ? `role="dialog" aria-modal="true" aria-label="${AO ? 'High-level design' : 'Edit your design'}"` : ''}>
-      ${fe && AO ? `<div class="hedbar"><div class="hed-row"><b class="hed-t">${SDT.icon('map', 16)} ${SDT.esc(SDT.get('phase', 'build').short)}</b>${SDT.guide.btn(ui, 'btn small guidebtn-q')}<button type="button" class="btn small" data-hedview="1">${SDT.esc(ui.view === 'alt' ? SDT.board.art().mainLabel : SDT.board.art().altLabel)}</button></div>${goalLine(ui)}</div>` : ''}
+      ${fe && AO ? `<div class="hedbar"><div class="hed-row"><b class="hed-t">${SDT.icon('map', 16)} ${SDT.esc(SDT.get('phase', 'build').short)}</b>${SDT.guide.btn(ui, 'btn small guidebtn-q')}<button type="button" class="btn small" data-hedview="1">${SDT.esc(ui.view === 'alt' ? SDT.board.art().mainLabel : SDT.board.art().altLabel)}</button></div>${goalLine(ui)}${coach(ui)}</div>` : ''}
       ${fe && !AO ? `<div class="hedbar"><div class="hed-row"><b class="hed-t">${SDT.icon('gear', 16)} Editing</b><button type="button" class="btn small" data-hedview="1">${SDT.esc(ui.view === 'alt' ? SDT.board.art().mainLabel : SDT.board.art().altLabel)}</button><button type="button" class="btn small primary" data-hedit="0">Done</button></div><p class="hedsay" role="status">${drawFid ? '' : (() => { const fs = E.buildable(ui.L, ui.S).filter(f => E.inScope(ui.S, f)), ev = E.evaluate(ui.L, ui.S), ok = fs.filter(f => (ev.metrics[f] || {}).working).length; return `Pick a component below, then a free spot. Tap a customer in the Clients area to draw their path (${ok} of ${fs.length} work end to end).`; })()}</p></div>` : ''}
       <div class="board-h"><h2>Your system</h2>
         <div class="seg" role="group" aria-label="View"><button type="button" class="${ui.view !== 'alt' ? 'on' : ''}" data-view="main">${SDT.esc(SDT.board.art().mainLabel)}</button><button type="button" class="${ui.view === 'alt' ? 'on' : ''}" data-view="alt">${SDT.esc(SDT.board.art().altLabel)} <kbd>V</kbd></button></div></div>
@@ -733,7 +733,7 @@
           <div class="mapctl" role="group" aria-label="Zoom"><button type="button" data-zoom="in" aria-label="Zoom in">+</button><button type="button" data-zoom="out" aria-label="Zoom out">−</button><button type="button" data-zoom="fit" aria-label="Fit: show the whole system" title="Fit: show the whole system">${SDT.icon('fit', 17)}</button><button type="button" data-rot="-1" aria-label="Rotate left" title="Rotate left">⟲</button><button type="button" data-rot="1" aria-label="Rotate right" title="Rotate right">⟳</button>${E.pathMode(ui.S) && (!AO || linkMode) ? `<button type="button" class="mc-link ${linkMode ? 'on' : ''}" data-linkmode="1" aria-pressed="${linkMode}" aria-label="Link: drag from one component to another" title="Link: drag from one component to another">${SDT.icon('link', 18)}</button>` : ''}${!phone() && !AO ? (fe ? `<button type="button" class="mc-full on" data-hedit="0" aria-label="Leave full screen" title="Leave full screen">${SDT.icon('shrink', 17)}</button>` : `<button type="button" class="mc-full" data-hedit="1" aria-label="Full screen" title="Full screen">${SDT.icon('expand', 17)}</button>`) : ''}<button type="button" class="mc-view" data-hedangle="1" aria-label="View: ${angle()[1]}. Tap to change" title="View: ${angle()[1]}"><span>${angle()[1]}</span></button></div>
           <div class="mmwrap"></div>
           ${solo && !placing ? mapBar(ui) + (AO ? '' : reqOverlay(ui)) : ''}
-          ${AO ? coach(ui) + (phone() ? '' : appHtml(ui)) : ''}
+          ${AO ? (fe ? '' : coach(ui)) + (phone() ? '' : appHtml(ui)) : ''}
           ${AO && !peek ? compTray(ui) : ''}
           ${peek ? `<button type="button" class="editcover" data-hedit="1" aria-label="Edit your design, full screen"><span class="ec-chip">${SDT.icon('gear', 15)} Tap to edit</span></button>` : ''}
           ${placing || drawFid ? '' : pop(ui)}
@@ -750,6 +750,10 @@
       </section>
       ${solo ? '' : `<div class="side">${sideHtml}</div>`}</div>`;
     { const pn = root.querySelector('.ha-pane'); if (pn && paneTop[pn.dataset.hpane]) pn.scrollTop = paneTop[pn.dataset.hpane]; }
+    { const tl = root.querySelector('.hld-tray .ht-list'), tw = tl && tl.parentElement;
+      if (tl) { const upd = () => { tw.classList.toggle('at-start', tl.scrollLeft < 4); tw.classList.toggle('at-end', tl.scrollLeft + tl.clientWidth >= tl.scrollWidth - 4); };
+        tl.scrollLeft = paneTop.tray || 0; tl.addEventListener('scroll', () => { paneTop.tray = tl.scrollLeft; upd(); }, { passive: true }); upd();
+        tw.querySelectorAll('[data-htscroll]').forEach(b => b.addEventListener('click', e => { e.stopPropagation(); tl.scrollBy({ left: +b.dataset.htscroll * tl.clientWidth * .8, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' }); })); } }
     if (fe) { const z = (root.querySelector('.board-wrap') || root.querySelector('.board-zone')).getBoundingClientRect(); if (z.width > 0 && z.height > 0) SDT.board.aspect = z.height / z.width;
       /* The map's box changes height (a sheet opens or closes): keep the view's centre and width. */
       const v = SDT.board.view; if (v && SDT.board.aspect) { const cy = v.y + v.h / 2; v.h = v.w * SDT.board.aspect; v.y = cy - v.h / 2; }
