@@ -4076,3 +4076,11 @@ body[data-dock="right"] #scene.docked:not(:has(.wall.showing-slide)),body[data-d
 /* Sam's tip sits above the map, in the bar with the goal, so it never covers the design (Dec 8). */
 .hedbar .hld-coach{position:static!important;max-width:none!important;margin:8px 0 0;box-shadow:none;border:2px solid #e3e8ef;padding:8px 10px;font-size:13px}
 .hedbar .hld-coach .who{font-size:22px}
+/* Dec 8: the goal line carries its next action; while linking, every component you could tap next glows. */
+.boardp.appon .hgoal-w{display:flex;align-items:stretch;gap:8px;margin-top:6px}
+.boardp.appon .hgoal-w .hgoal{margin-top:0;flex:1;min-width:0}
+.boardp.appon .hgoal-w .hg-go{align-self:center;flex:none;min-height:44px;white-space:nowrap}
+@media (max-width:520px){.boardp.appon .hgoal-w{flex-direction:column}.boardp.appon .hgoal-w .hg-go{align-self:stretch}}
+.board-wrap.linking .bldg{animation:hlCand 1.4s ease-in-out infinite}
+@keyframes hlCand{0%,100%{filter:drop-shadow(0 0 0 rgba(255,214,10,0))}50%{filter:drop-shadow(0 0 7px rgba(255,214,10,.95))}}
+@media (prefers-reduced-motion:reduce){.board-wrap.linking .bldg{animation:none;filter:drop-shadow(0 0 4px rgba(255,214,10,.8))}}

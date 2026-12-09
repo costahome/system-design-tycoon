@@ -381,7 +381,7 @@
       ${n.kind === E.GENERIC ? `<label class="bp-name">Name <input type="text" data-rename="${n.id}" value="${SDT.esc(n.name || '')}" placeholder="e.g. Link service" maxlength="24" spellcheck="false"></label>` : ''}
       ${hostTxt ? `<p class="bp-host">${SDT.esc(hostTxt)}</p>` : ''}${E.pathMode(S) ? onPaths(ui, n) : handles(ui, n)}
       <div class="bp-roads">${outs.map(r => `<span class="rd">calls ${SDT.esc(nm(r[1]))} <button type="button" class="x" data-unroad="${r[0]}>${r[1]}" aria-label="Remove road to ${SDT.esc(nm(r[1]))}">${SDT.icon('x', 12)}</button></span>`).join('')}${ins.map(r => `<span class="rd in">called by ${SDT.esc(nm(r[0]))} <button type="button" class="x" data-unroad="${r[0]}>${r[1]}" aria-label="Remove road from ${SDT.esc(nm(r[0]))}">${SDT.icon('x', 12)}</button></span>`).join('')}</div>
-      ${E.pathMode(S) ? `<p class="fine">${SDT.icon('link', 12)} To connect it, turn on Link on the map and drag from it to the component it calls.</p>` : `<p class="fine">${ outs.length || ins.length ? 'Tap another component to add a road from this one.' : 'Tap the component it calls to add a road.'}</p>`}
+      ${E.pathMode(S) ? `<p class="fine">${SDT.icon('link', 12)} ${appOn(ui) ? 'To link it, tap 🔗 Create links on a goal, then tap the components in the order the request reaches them.' : 'To connect it, turn on Link on the map and drag from it to the component it calls.'}</p>` : `<p class="fine">${ outs.length || ins.length ? 'Tap another component to add a road from this one.' : 'Tap the component it calls to add a road.'}</p>`}
       ${load}
       ${st.fixed ? '' : `<div class="bp-acts"><button type="button" class="btn small" data-move="${n.id}">${SDT.icon('move', 13)} Move</button><button type="button" class="btn small danger ghost" data-remove="${n.id}">Remove component <kbd>Del</kbd></button></div>`}</div>`;
   }
@@ -627,7 +627,13 @@
     const st = scrState(ui, g), f = L.features.find(x => x.id === g) || {}, k = fs.indexOf(g) + 1;
     const s1 = ['linked', 'walked', 'peak', 'bad'].includes(st), s2 = ['walked', 'peak'].includes(st), s3 = st === 'peak';
     const chip = (t, done, now) => `<span class="${done ? 'done' : now ? 'now' : ''}">${done ? '✓ ' : ''}${t}</span>`;
-    return `<button type="button" class="hgoal" data-hgoal="${g}" aria-label="Goal ${k} of ${fs.length}: make ${SDT.esc(f.title)} work. Open it in the app"><span class="hg-k">GOAL ${k} OF ${fs.length}</span><b>Make “${SDT.esc(f.title)}” work</b><span class="hg-ch">${chip('① Create its links', s1, !s1)}${chip('② Walk it', s2, s1 && !s2)}${chip(`③ Holds at ${E.W(L, ui.S).dropX || 10}x`, s3, s2 && !s3)}</span></button>`;
+    /* Dec 8 ("creating links isn't obvious"): the goal line carries the next action itself, so the first step is
+       one tap from where the eye already is; the rest of the line still opens the screen in the app. */
+    const busy = drawFid || walking;
+    const go = busy ? '' : !s1 ? `<button type="button" class="btn small primary hg-go" data-hlink="${g}">🔗 Create links</button>`
+      : !s2 ? `<button type="button" class="btn small primary hg-go" data-walk="${g}">▶ Walk it <span class="cost">free</span></button>`
+      : !s3 ? `<button type="button" class="btn small hg-go" data-peak="${g}">${SDT.icon('bolt', 13)} At ${E.W(L, ui.S).dropX || 10}x <span class="cost">${SDT.checkCost(L, 1)}</span></button>` : '';
+    return `<div class="hgoal-w"><button type="button" class="hgoal" data-hgoal="${g}" aria-label="Goal ${k} of ${fs.length}: make ${SDT.esc(f.title)} work. Open it in the app"><span class="hg-k">GOAL ${k} OF ${fs.length}</span><b>Make “${SDT.esc(f.title)}” work</b><span class="hg-ch">${chip('① Create its links', s1, !s1)}${chip('② Walk it', s2, s1 && !s2)}${chip(`③ Holds at ${E.W(L, ui.S).dropX || 10}x`, s3, s2 && !s3)}</span></button>${go}</div>`;
   }
   function trailOf(ui, fid) {
     const es = ui.S.build.paths[fid] || [], nodes = E.nodes(ui.L, ui.S), nm = id => E.nodeName(nodes.find(n => n.id === id) || { id });
@@ -659,7 +665,7 @@
      While a screen is being linked, "Add a component" points here and the new one is linked from where you are. */
   let paneTop = {};
   function compTray(ui) {
-    if (walking || placing) return '';
+    if (walking || placing || ((selected || roadSel) && phone())) return '';
     const L = ui.L, ks = shopOf(L, ui.S);
     const item = k => { const st = SDT.componentStats(k); return `<span class="ht-w"><button type="button" class="ht-i ${placing === k ? 'on' : ''}" data-shop="${k}" draggable="true" title="${SDT.esc(st.blurb || '')}"><span class="si-ico c-${st.cat}">${SDT.icon(SDT.catIcon(k), 15)}</span><span class="ht-n">${SDT.esc(SDT.skinName(k, true))}</span><span class="ht-c">${SDT.money(st.cost)} · ${st.days}d</span></button><button type="button" class="sinfo" data-learn="${k}" aria-label="About ${SDT.esc(SDT.skinName(k, true))}">i</button></span>`; };
     const from = linkAdd ? E.nodeName(E.nodes(L, ui.S).find(n => n.id === linkAdd) || { id: linkAdd }) : '';
@@ -729,7 +735,7 @@
         ${(() => { const ov = nfrOverlay(ui); return ov ? `<p class="nfrline">${SDT.esc(ov.line)} <button type="button" class="lnk" data-nfr="${nfrSel}">Hide</button></p>` : ''; })()}
         ${AO ? '' : rail(ui)}
         <div class="board-zone">
-          <div class="board-wrap ${placing ? 'placing' : ''}" id="board"></div>
+          <div class="board-wrap ${placing ? 'placing' : ''} ${drawFid ? 'linking' : ''}" id="board"></div>${drawFid ? `<style>.board-wrap.linking .bldg[data-id="${CSS.escape(head || 'internet')}"]{animation:none;filter:drop-shadow(0 0 0 #ffd60a) drop-shadow(0 0 6px #ffd60a)}</style>` : ''}
           <div class="mapctl" role="group" aria-label="Zoom"><button type="button" data-zoom="in" aria-label="Zoom in">+</button><button type="button" data-zoom="out" aria-label="Zoom out">−</button><button type="button" data-zoom="fit" aria-label="Fit: show the whole system" title="Fit: show the whole system">${SDT.icon('fit', 17)}</button><button type="button" data-rot="-1" aria-label="Rotate left" title="Rotate left">⟲</button><button type="button" data-rot="1" aria-label="Rotate right" title="Rotate right">⟳</button>${E.pathMode(ui.S) && (!AO || linkMode) ? `<button type="button" class="mc-link ${linkMode ? 'on' : ''}" data-linkmode="1" aria-pressed="${linkMode}" aria-label="Link: drag from one component to another" title="Link: drag from one component to another">${SDT.icon('link', 18)}</button>` : ''}${!phone() && !AO ? (fe ? `<button type="button" class="mc-full on" data-hedit="0" aria-label="Leave full screen" title="Leave full screen">${SDT.icon('shrink', 17)}</button>` : `<button type="button" class="mc-full" data-hedit="1" aria-label="Full screen" title="Full screen">${SDT.icon('expand', 17)}</button>`) : ''}<button type="button" class="mc-view" data-hedangle="1" aria-label="View: ${angle()[1]}. Tap to change" title="View: ${angle()[1]}"><span>${angle()[1]}</span></button></div>
           <div class="mmwrap"></div>
           ${solo && !placing ? mapBar(ui) + (AO ? '' : reqOverlay(ui)) : ''}
