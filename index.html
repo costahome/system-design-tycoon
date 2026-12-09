@@ -1,0 +1,108 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>System Design Tycoon</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600&family=Nunito:wght@600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/game.css">
+</head>
+<body>
+<div id="boot" style="padding:40px 20px;text-align:center;font:600 18px system-ui,sans-serif;color:#20303f;background:#cdeaf8;min-height:100vh">Loading System Design Tycoon&hellip;</div>
+<script>
+/* Start-up safety net: if anything fails before the game draws, say so on screen. */
+(function () {
+  function show(msg) {
+    var b = document.getElementById('boot');
+    if (!b) { b = document.createElement('div'); b.id = 'boot'; document.body.insertBefore(b, document.body.firstChild); }
+    b.style.cssText = 'padding:24px 18px;font:15px/1.5 system-ui,sans-serif;color:#20303f;background:#fff3d1;min-height:100vh';
+    b.innerHTML = '<h2 style="margin:0 0 8px">The game could not start</h2><p>Please send this to Claude:</p><pre style="white-space:pre-wrap;background:#fff;padding:10px;border-radius:8px;font-size:12px"></pre>';
+    b.querySelector('pre').textContent = msg + '\n\n' + navigator.userAgent;
+  }
+  window.__bootFail = show;
+  window.addEventListener('error', function (e) { if (!window.__booted) show((e.message || 'Error') + (e.filename ? ' at ' + e.filename.split('/').pop() + ':' + e.lineno : '')); });
+  setTimeout(function () { if (!window.__booted) show('Timed out: the game scripts did not finish loading.'); }, 15000);
+})();
+</script>
+<div id="menu" class="menu"></div>
+<header id="hud"></header>
+<nav id="strip" aria-label="Phases"></nav>
+<section id="pitch" class="pitch-slot" aria-label="The pitch"></section>
+<section id="bench" class="bench" aria-label="Team" hidden></section>
+<div id="play">
+<section id="scene" class="scene" hidden></section>
+<main id="stage"></main>
+</div>
+<footer id="ceo"></footer>
+<div id="toasts" aria-live="polite"></div>
+
+<!-- Core -->
+<script src="js/core.js"></script>
+<!-- Content modules: swap or add files here -->
+<script src="content/currency.js"></script>
+<script src="content/sounds.js"></script>
+<script src="content/characters.js"></script>
+<script src="content/components.js"></script>
+<script src="content/learn.js"></script>
+<script src="content/hi.js"></script>
+<script src="content/skins.js"></script>
+<script src="content/icons.js"></script>
+<script src="content/themes.js"></script>
+<script src="content/concepts.js"></script>
+<script src="content/events.js"></script>
+<script src="content/campaigns.js"></script>
+<script src="content/levels/links-1.js"></script>
+<script src="content/levels/files-1.js"></script>
+<script src="content/levels/sneakers-1.js"></script>
+<script src="content/levels/rx-1.js"></script>
+<script src="content/levels/limits-1.js"></script>
+<script src="content/levels/notify-1.js"></script>
+<script src="content/levels/feed-1.js"></script>
+<script src="content/levels/chat-1.js"></script>
+<script src="content/levels/places-1.js"></script>
+<!-- Systems -->
+<script src="js/monetization.js"></script>
+<script src="js/engine.js"></script>
+<script src="js/board.js"></script>
+<script src="js/fx.js"></script>
+<script src="js/help.js"></script>
+<script src="js/carry.js"></script>
+<script src="js/guide.js"></script>
+<script src="js/world.js"></script>
+<script src="js/ui.js"></script>
+<script src="js/team.js"></script>
+<script src="js/crew.js"></script>
+<script src="js/records.js"></script>
+<script src="js/menu.js"></script>
+<script src="js/review.js"></script>
+<script src="js/codex.js"></script>
+<script src="js/briefing.js"></script>
+<script src="js/scenes.js"></script>
+<script src="js/walk.js"></script>
+<script src="js/roadmap.js"></script>
+<script src="js/timer.js"></script>
+<script src="js/estimate.js"></script>
+<script src="js/paper.js"></script>
+<script src="js/layout.js"></script>
+<script src="js/testing.js"></script>
+<!-- Phases, in play order (order itself lives in ui.order) -->
+<script src="js/phases/scope.js"></script>
+<script src="js/phases/invest.js"></script>
+<script src="js/phases/model.js"></script>
+<script src="js/phases/api.js"></script>
+<script src="js/phases/apiwb.js"></script>
+<script src="js/phases/build.js"></script>
+<script src="js/phases/staff.js"></script>
+<script src="js/phases/launch.js"></script>
+<script src="js/phases/report.js"></script>
+<script>{
+  try {
+    if (!window.SDT || !SDT.ui) throw new Error('Game scripts did not load');
+    SDT.ui.start();
+    window.__booted = true;
+    var boot = document.getElementById('boot'); if (boot) boot.remove();
+  } catch (e) { window.__bootFail('Start failed: ' + (e && e.message)); console.error(e); }
+}</script>
+</body>
+</html>
