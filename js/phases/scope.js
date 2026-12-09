@@ -115,18 +115,19 @@
     if (!el) return;
     const best = SDT.store.load('best:' + L.id, null), ph = matchMedia('(max-width: 700px)').matches;  /* phones: facts and answers fold, so the memo stays short */
     const face = (w, h) => `<svg viewBox="-30 -46 60 76" width="${w}" height="${h}" aria-hidden="true">${SDT.drawCharacter(SDT.isPrep() ? 'interviewer' : 'ceo', 0, 0, SDT.isPrep() ? 'idle' : tray.length ? 'sweat' : 'happy')}</svg>`;
-    const todo = `<span class="pb-todo ${tray.length ? '' : 'done'}">${SDT.icon('check', 14)} ${tray.length ? `Ship or bin each card · <b>${tray.length}</b> left` : `All requirements decided: ${road.length} above the line, ${bin.length} below`}</span>`;
-    const body = `<div class="memo-k"><b>${SDT.isPrep() ? 'The problem' : 'From the CEO'}</b><button type="button" class="memo-replay" data-brief="1">${SDT.icon(SDT.isPrep() ? 'search' : 'sound', 14)} ${SDT.isPrep() ? 'How this works' : 'Replay briefing'}</button></div>
+    const cast = SDT.castOn() || SDT.isPrep(), inPitches = partOf(S) !== 'questions';
+    const todo = !cast && !inPitches ? '' : `<span class="pb-todo ${tray.length ? '' : 'done'}">${SDT.icon('check', 14)} ${tray.length ? `Ship or bin each card · <b>${tray.length}</b> left` : `All requirements decided: ${road.length} above the line, ${bin.length} below`}</span>`;
+    const goals = `<span class="pb-goals" ${SDT.config.focus === 'coach' ? 'hidden' : ''}>Goals in ${L.season / 30} months: ${L.stars.map((t, i) => `<span class="gchip"><b>${'★'.repeat(i + 1)}</b> ${SDT.money(t)}</span>`).join('')}${best != null ? `<span class="gchip best">Best ${SDT.money(best)}</span>` : ''}</span>`;
+    const body = `<div class="memo-k"><b>${SDT.isPrep() ? 'The problem' : cast ? 'From the CEO' : 'The brief'}</b>${cast ? `<button type="button" class="memo-replay" data-brief="1">${SDT.icon(SDT.isPrep() ? 'search' : 'sound', 14)} ${SDT.isPrep() ? 'How this works' : 'Replay briefing'}</button>` : ''}</div>
         <p class="memo-text">${SDT.esc(SDT.isPrep() ? SDT.prepSeed(L) : SDT.briefing.fill(L, L.seed))}</p>
-        ${ph ? `<details class="memo-more"><summary>${SDT.icon('clipboard', 14)} The facts · ${(L.facts || []).length}</summary>` : ''}<div class="memo-facts">${(L.facts || []).filter(f => !f.staff || ui.teamAt()).filter(f => !SDT.isPrep() || !/\{(days|cash|team)\}|revenue|pay per/i.test(f.text)).map(f => `<span class="mfact">${SDT.icon(f.icon, 14)} ${SDT.esc(SDT.briefing.fill(L, f.text))}</span>`).join('')}${Object.keys(L.world || {}).map(k => { const o = E.worldOpt(L, S, k); return o && o.note ? `<span class="mfact alarm">${SDT.icon('bolt', 14)} ${SDT.esc(o.note)}</span>` : ''; }).join('')}</div>${ph ? '</details>' : ''}
+        ${ph || !cast ? `<details class="memo-more"><summary>${SDT.icon('clipboard', 14)} The facts · ${(L.facts || []).length}${cast ? '' : ` · budget ${SDT.money(L.cash || S.cash || 0)} · goals ${L.stars.map(t => SDT.money(t)).join(' / ')}`}</summary>` : ''}<div class="memo-facts">${(L.facts || []).filter(f => !f.staff || ui.teamAt()).filter(f => !SDT.isPrep() || !/\{(days|cash|team)\}|revenue|pay per/i.test(f.text)).map(f => `<span class="mfact">${SDT.icon(f.icon, 14)} ${SDT.esc(SDT.briefing.fill(L, f.text))}</span>`).join('')}${Object.keys(L.world || {}).map(k => { const o = E.worldOpt(L, S, k); return o && o.note ? `<span class="mfact alarm">${SDT.icon('bolt', 14)} ${SDT.esc(o.note)}</span>` : ''; }).join('')}</div>${!cast ? goals.replace('class="pb-goals"', 'class="pb-goals infacts"') : ''}${ph || !cast ? '</details>' : ''}
         ${(() => { const qs = E.questions(L, S).filter(q => E.asked(S, q.id)); return qs.length ? `<details class="memo-asked" ${qs.length <= 3 && !ph ? 'open' : ''}><summary>${SDT.icon('person', 14)} What you asked · ${qs.length}</summary><ul>${qs.map(q => `<li data-askq="${q.id}" class="${E.qUseful(q) ? '' : 'meh'}"><b>${SDT.esc(q.q)}</b> ${SDT.esc(q.a)}${E.qUseful(q) && q.gain ? ` <span class="qgain">${SDT.icon('check', 12)} ${SDT.esc(q.gain)}</span>` : ''}</li>`).join('')}</ul></details>` : ''; })()}
-        <div class="pb-row">${todo}
-          <span class="pb-goals" ${SDT.config.focus === 'coach' ? 'hidden' : ''}>Goals in ${L.season / 30} months: ${L.stars.map((t, i) => `<span class="gchip"><b>${'★'.repeat(i + 1)}</b> ${SDT.money(t)}</span>`).join('')}${best != null ? `<span class="gchip best">Best ${SDT.money(best)}</span>` : ''}</span></div>`;
+        ${todo || cast ? `<div class="pb-row">${todo}${cast ? goals : ''}</div>` : ''}`;
     const wasMini = el.querySelector('.pitch-mini.on');
     el.classList.toggle('mini-only', !!miniOnly);
-    el.innerHTML = `${miniOnly ? '' : '<div class="pitchbar memo" id="memo-full">'}${miniOnly ? '' : `<div class="memo-face">${face(64, 82)}</div><div class="memo-body">${body}</div></div>`}
+    el.innerHTML = `${miniOnly ? '' : '<div class="pitchbar memo" id="memo-full">'}${miniOnly ? '' : `${cast ? `<div class="memo-face">${face(64, 82)}</div>` : ''}<div class="memo-body">${body}</div></div>`}
       <div class="pitch-mini ${wasMini || miniOnly ? 'on' : ''} ${miniOnly ? 'stay' : ''} ${miniOpen ? 'open' : ''}">
-        <button type="button" class="pm-bar" aria-expanded="${miniOpen}" aria-label="Show the CEO's brief">${face(26, 32)}<span class="pm-text">${SDT.esc(SDT.isPrep() ? SDT.prepSeed(L) : SDT.briefing.fill(L, L.seed))}</span><span class="pm-left">${miniOnly ? '' : tray.length ? `<b>${tray.length}</b> left` : SDT.icon('check', 14)}</span><span class="pm-chev">${miniOpen ? '▴' : '▾'}</span></button>
+        <button type="button" class="pm-bar" aria-expanded="${miniOpen}" aria-label="Show the brief">${cast ? face(26, 32) : ''}<span class="pm-text">${SDT.esc(SDT.isPrep() ? SDT.prepSeed(L) : SDT.briefing.fill(L, L.seed))}</span><span class="pm-left">${miniOnly ? '' : tray.length ? `<b>${tray.length}</b> left` : SDT.icon('check', 14)}</span><span class="pm-chev">${miniOpen ? '▴' : '▾'}</span></button>
         <div class="pm-sheet memo"><div class="memo-body">${body}</div></div>
       </div>`;
     el.querySelectorAll('[data-brief]').forEach(b => { b.onclick = () => { SDT.sound.play('click'); if (SDT.isPrep()) SDT.ui.prepIntro(); else SDT.briefing.show(L); }; });
@@ -186,7 +187,7 @@
     const L = ui.L, S = ui.S, nm = SDT.designer().name, qd = L.questionDays;
     const qs = E.questions(L, S).filter(q => E.qPhase(q) === 'scope'), left = qs.filter(q => !E.asked(S, q.id));
     if (partOf(S) === 'questions') {
-      return `<div class="dlg"><div class="dlg-h"><b>Part 1 · Clarifying questions</b><small>${SDT.esc(nm)} can raise a hand before the requirements${SDT.isPrep() ? '' : ` · ${SDT.costWord(qd)} each`}</small></div>
+      return `<div class="dlg"><div class="dlg-h"><b>Part 1 · Clarifying questions</b><small>${SDT.castOn() || SDT.isPrep() ? `${SDT.esc(nm)} can raise a hand before the requirements` : 'Ask before you decide the requirements'}${SDT.isPrep() ? '' : ` · ${SDT.costWord(qd)} each`}</small></div>
         <p class="dlg-hint">Some answers change what launch needs, and they differ every game. Others only burn time.</p>
         ${SDT.qList(ui, qs, id => E.asked(S, id), who)}
         <div class="dlg-foot"><button type="button" class="lnk" data-part="pitches" hidden>Define functional requirements</button><span class="fine">Done asking? <b>Next</b> moves the meeting on to the functional requirements.</span></div></div>`;
@@ -214,7 +215,7 @@
       if (SDT.layout && SDT.layout.docked() && SDT.scenes) SDT.scenes.render(ui);
       if (cur) { const seat = document.querySelector(`.seat[data-role="${cur.by}"]`); if (seat) seat.classList.add('hop'); }
       const nb = document.querySelector('[data-act="next"]');
-      if (nb) { const q = queue(L, S).length; nb.innerHTML = `${partOf(S) === 'questions' ? 'Define functional requirements ›' : q ? `Leave (${q} undecided)` : 'Present ›'} <kbd>Enter</kbd>`; nb.classList.toggle('soft', partOf(S) === 'pitches' && q > 0); }
+      if (nb) { const q = queue(L, S).length; nb.innerHTML = `${partOf(S) === 'questions' ? 'Define functional requirements ›' : q ? `Leave (${q} undecided)` : SDT.castOn() ? 'Present ›' : `Next: ${ui.phases()[ui.S.phase + 1] === 'invest' ? 'Non-functional' : 'Core entities'} ›`} <kbd>Enter</kbd>`; nb.classList.toggle('soft', partOf(S) === 'pitches' && q > 0); }
       return;
     }
     const road = E.dealt(L, S).filter(f => S.scope.placed[f.id] === 'road');
@@ -223,7 +224,7 @@
     const game = SDT.scenes && SDT.scenes.on();
     const qLeft = game ? E.questions(L, S).filter(q => E.qPhase(q) === 'scope' && !E.asked(S, q.id)).length : 0;
     if (game && SDT.layout && SDT.layout.docked()) setTimeout(() => SDT.scenes.render(ui), 0);
-    if (game) { const nb = document.querySelector('[data-act="next"]'); if (nb) { nb.innerHTML = `${tray.length ? `Present (${tray.length} undecided) ›` : 'Present ›'} <kbd>Enter</kbd>`; nb.classList.toggle('soft', tray.length > 0); } }
+    if (game) { const nb = document.querySelector('[data-act="next"]'); if (nb) { nb.innerHTML = `${tray.length ? `${SDT.castOn() ? 'Present' : 'Next'} (${tray.length} undecided) ›` : SDT.castOn() ? 'Present ›' : `Next: ${ui.phases()[ui.S.phase + 1] === 'invest' ? 'Non-functional' : 'Core entities'} ›`} <kbd>Enter</kbd>`; nb.classList.toggle('soft', tray.length > 0); } }
     root.innerHTML = `
       <section class="panel meeting-panel">
         ${SDT.isPrep() || (SDT.layout && (SDT.layout.docked() || SDT.layout.phone())) ? '' : `<div class="stage-wrap">${stageSvg(ui)}</div>`}
@@ -283,6 +284,7 @@
       const first = !dealt; dealt = true;
       draw(root, ui, first);
       if (!ui.S.briefed && (!ui.testing || ui.devIntro) && SDT.isPrep()) { ui.S.briefed = true; ui.save(); setTimeout(() => ui.prepIntro(), 200); }
+      else if (!ui.S.briefed && (!ui.testing || ui.devIntro) && !SDT.castOn()) { ui.S.briefed = true; ui.save(); }
       else if (!ui.S.briefed && (!ui.testing || ui.devIntro)) {
         if (SDT.walk && SDT.scenes && SDT.scenes.on() && !SDT.config.designer) setTimeout(() => SDT.briefing.show(ui.L), 250);   // meet the designer first
         else if (SDT.walk) SDT.walk.play('lobby', 'scope').then(() => SDT.briefing.show(ui.L));

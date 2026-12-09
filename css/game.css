@@ -4146,3 +4146,12 @@ body[data-dock="right"] #scene.docked:not(:has(.wall.showing-slide)),body[data-d
 .hf-from{display:flex;flex-wrap:wrap;align-items:center;gap:5px;margin:2px 0 6px;font:700 12px Nunito,sans-serif;color:#3d4b5c}
 .hf-fc{border:1.5px solid #d7dee8;background:#fff;color:#1d2a3a;border-radius:999px;padding:3px 10px;font:700 12px Nunito,sans-serif;min-height:30px;cursor:pointer}
 .hf-fc.on{background:#ffd60a;border-color:#e0b800}
+/* No cast (Dec 9): the room column and the speakers go; the step's task leads the page. */
+body.nocast #scene,body.nocast .docksw,body.nocast .roomfold{display:none!important}
+body.nocast #ceo .ceo-face,body.nocast #ceo .spk{display:none}
+body.nocast #ceo .bubble{background:transparent;border:0;box-shadow:none;padding:0 6px;font-size:14px;color:var(--muted)}
+body.nocast #ceo .bubble::before,body.nocast #ceo .bubble::after{display:none}
+body.nocast .pitchbar.memo{grid-template-columns:1fr}
+body.nocast .memo-text{font-size:16px}
+body.nocast .pb-goals.infacts{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
+body.nocast .stage-wrap,body.nocast .room-inline,body.nocast .meeting-stage{display:none!important}

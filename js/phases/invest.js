@@ -166,7 +166,7 @@
     const L = ui.L, S = ui.S, nm2 = SDT.designer().name, asked = S.scope.asked;
     const qs = E.questions(L, S).filter(q => E.qPhase(q) === 'invest'), left = qs.filter(q => !asked.includes(q.id));
     if (partOf(S) === 'questions') {
-      return `<div class="dlg"><div class="dlg-h"><b>Part 1 · Clarifying questions</b><small>${SDT.esc(nm2)} can ask before promising anything${SDT.isPrep() ? '' : ` · ${SDT.costWord(L.questionDays)} each`}</small></div>
+      return `<div class="dlg"><div class="dlg-h"><b>Part 1 · Clarifying questions</b><small>${SDT.castOn() || SDT.isPrep() ? `${SDT.esc(nm2)} can ask before promising anything` : 'Ask before you promise anything'}${SDT.isPrep() ? '' : ` · ${SDT.costWord(L.questionDays)} each`}</small></div>
         <p class="dlg-hint">The board is about to ask what you will promise: how fast, how big, how safe. Some answers here change what is worth promising; they differ every game.</p>
         ${SDT.qList(ui, qs, id => asked.includes(id), who)}
         <div class="dlg-foot"><span class="fine">Done asking? <b>Next</b> lets the board raise its concerns.</span></div></div>`;

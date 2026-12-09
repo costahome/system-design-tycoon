@@ -17,6 +17,11 @@
   ui.phases = () => ui.phasesFor({ focus: SDT.config.focus, mode: SDT.config.mode });
   /* Interview prep has no money and no calendar: only the interview and its clock. */
   SDT.isPrep = () => SDT.config.focus === 'coach';
+  /* The cast (Dec 9: "the page is text heavy; get rid of the characters and let the design experience drive the
+     game"). Off by default: no rooms, no people speaking, no meetings to present to; the step's own task leads the
+     page and Next just moves on. 'on' in Options brings the rooms back; automated runs keep them unless a test
+     turns them off. */
+  SDT.castOn = () => SDT.config.cast === 'on' || (navigator.webdriver && SDT.config.cast !== 'off');
   /* Prep cost tags. Money and build days mean nothing in an interview, so CSS hides
      every cost tag; in Study, the two things that cost interview time (a clarifying
      question, going back a step) show it instead: about 2 minutes per game day. */
@@ -523,7 +528,7 @@
        decided, the room reacts, and you choose to present it or keep working.
        Any open warning rides on the same slide instead of a second dialog. */
     let warned = false;
-    if (p.present && SDT.scenes && SDT.scenes.on() && ui._presentedAt !== ui.S.phase) {
+    if (p.present && SDT.scenes && SDT.scenes.on() && SDT.castOn() && ui._presentedAt !== ui.S.phase) {
       const sl = p.present(ui), c = p.confirm ? p.confirm(ui) : null;
       if (sl) {
         /* On the living map the slide and its buttons are one card on the map; elsewhere the wall shows the slide and a dialog asks. */

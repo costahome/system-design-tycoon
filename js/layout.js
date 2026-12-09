@@ -19,7 +19,7 @@
   /* 'stack' or one of SIDES. */
   Lt.mode = () => {
     const ui = SDT.ui;
-    if (!ui || !ui.S || SDT.config.focus === 'coach' || !Lt.wide()) return 'stack';
+    if (!ui || !ui.S || SDT.config.focus === 'coach' || !Lt.wide() || !SDT.castOn()) return 'stack';
     const id = ui.phases()[ui.S.phase];
     if (!SDT.scenes || !SDT.scenes.has(id) || id === 'build' || id === 'launch') return 'stack';
     return Lt.side();
@@ -34,6 +34,7 @@
     if (m !== lastMode) { document.body.dataset.dock = m; lastMode = m; }
     document.body.classList.toggle('phone-stage', Lt.phone());
     document.body.classList.toggle('room-folded', Lt.collapsed());
+    document.body.classList.toggle('nocast', !SDT.castOn() && SDT.config.focus !== 'coach');
     return m;
   };
   /* Move the dock, with a smooth change where the browser supports it. */
@@ -110,7 +111,7 @@
      reading pause. */
   Lt.phone = () => {
     const ui = SDT.ui;
-    if (!ui || !ui.S || SDT.config.focus === 'coach' || Lt.wide()) return false;
+    if (!ui || !ui.S || SDT.config.focus === 'coach' || Lt.wide() || !SDT.castOn()) return false;
     const id = ui.phases()[ui.S.phase];
     return !!(SDT.scenes && SDT.scenes.has(id));
   };
