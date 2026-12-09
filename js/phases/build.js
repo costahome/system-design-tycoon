@@ -789,7 +789,7 @@
   }
   function coach(ui) {
     if (coachOff || drawFid || walking || appOpen || Object.values(ui.S.build.paths || {}).some(x => x.length)) return '';
-    return `<div class="hld-coach" role="note"><span class="who" aria-hidden="true">🧑‍💼</span><p><b>Sam</b><br>Our app is on the map now: it's the <b>Client</b>. ${phone() ? '<b>Open it</b>' : 'In the app on the left,'} pick a screen and tap <b>Create paths</b>. Every screen needs a path through the system. Components are in the tray at the bottom of the map.</p><button type="button" class="ha-x" data-hcoach="0" aria-label="Dismiss">${SDT.icon('x', 14)}</button></div>`;
+    return `<div class="hld-coach" role="note">${SDT.castOn() ? '<span class="who" aria-hidden="true">🧑‍💼</span>' : ''}<p>${SDT.castOn() ? '<b>Sam</b><br>' : ''}Our app is on the map now: it's the <b>Client</b>. ${phone() ? '<b>Open it</b>' : 'In the app on the left,'} pick a screen and tap <b>Create paths</b>. Every screen needs a path through the system. Components are in the tray at the bottom of the map.</p><button type="button" class="ha-x" data-hcoach="0" aria-label="Dismiss">${SDT.icon('x', 14)}</button></div>`;
   }
   function draw(root, ui, bopts) {
     const sideHtml = side(ui), insp = side.insp || '';

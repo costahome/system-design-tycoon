@@ -68,7 +68,7 @@
     const ei = effortOf(fc.days), pal = EFFORT[ei];
     return `<div class="fcard in-${where}${sparkle}${ff.notNeeded ? ' notneeded' : ''}" data-f="${f.id}" style="--c:${pal[0]};--ci:${pal[1]};--ck:${pal[2]};--i:${i}" tabindex="0">
       <div class="fc-top"><span class="fc-ico">${SDT.icon(f.icon, 20)}</span>${f.implies ? `<button type="button" class="fc-info" data-info="${f.id}" aria-label="Design impact of ${SDT.esc(f.title)}">${SDT.icon('search', 13)} Impact</button>` : ''}</div>
-      <div class="fc-title">${SDT.esc(f.title)}</div><div class="fc-by">Asked by ${SDT.esc(SDT.charName ? SDT.charName(f.by) : (owner.name || f.by))}${SDT.charRole && SDT.charRole(f.by) ? ` · ${SDT.esc(SDT.charRole(f.by))}` : ''}</div>${f.fr ? `<div class="fc-fr" title="How you would write it in an interview">Users should be able to ${SDT.esc(f.fr)}</div>` : ''}
+      <div class="fc-title">${SDT.esc(f.title)}</div>${SDT.castOn() ? `<div class="fc-by">Asked by ${SDT.esc(SDT.charName ? SDT.charName(f.by) : (owner.name || f.by))}${SDT.charRole && SDT.charRole(f.by) ? ` · ${SDT.esc(SDT.charRole(f.by))}` : ''}</div>` : ''}${f.fr ? `<div class="fc-fr" title="How you would write it in an interview">Users should be able to ${SDT.esc(f.fr)}</div>` : ''}
       <div class="fc-cost" title="${SDT.esc(tip)}"><span class="fc-eff e${ei}">${pal[3]} effort</span><span class="coin">+${fc.days}d</span>${fc.build ? `<span class="coin cash">${SDT.money(fc.build)}</span>` : ''}</div>
       ${ff.notNeeded ? '<div class="stamp">Not needed</div>' : ''}${ff.needed ? `<div class="fc-need">${SDT.icon('check', 12)} Needed at launch</div>` : ''}
       ${assumption(ui, f.id) ? `<div class="fc-assume" title="Your team is planning around a guess. A question could settle it.">? ${SDT.esc(assumption(ui, f.id))}</div>` : ''}
@@ -181,7 +181,7 @@
   /* Clarifying questions stay where they are: asking one opens its answer in
      place, so nothing jumps. Shared with the non-functional step. */
   SDT.qList = (ui, qs, isAsked, whoOf) => `<div class="dlg-opts">${qs.map(q => isAsked(q.id)
-    ? `<div class="opt asked" data-qid="${q.id}"><span class="oh">✋</span><span class="oq">${SDT.esc(q.q)}<span class="qans"><b>${SDT.esc(whoOf(q.who || 'ceo'))}:</b> ${SDT.esc(q.a)} <span class="qgain ${E.qUseful(q) ? '' : 'meh'}">${E.qUseful(q) ? SDT.icon('check', 12) + ' ' + SDT.esc(q.gain || 'Noted.') : 'No change to the design'}</span></span></span></div>`
+    ? `<div class="opt asked" data-qid="${q.id}"><span class="oh">✋</span><span class="oq">${SDT.esc(q.q)}<span class="qans">${SDT.castOn() ? `<b>${SDT.esc(whoOf(q.who || 'ceo'))}:</b> ` : ''}${SDT.esc(q.a)} <span class="qgain ${E.qUseful(q) ? '' : 'meh'}">${E.qUseful(q) ? SDT.icon('check', 12) + ' ' + SDT.esc(q.gain || 'Noted.') : 'No change to the design'}</span></span></span></div>`
     : `<button type="button" class="opt" data-q="${q.id}" data-qid="${q.id}"><span class="oh">✋</span><span class="oq">${SDT.esc(q.q)}</span><span class="cost">+${ui.L.questionDays}d</span></button>`).join('')}</div>`;
   function storyBox(ui) {
     const L = ui.L, S = ui.S, nm = SDT.designer().name, qd = L.questionDays;

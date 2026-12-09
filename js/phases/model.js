@@ -54,15 +54,18 @@
     let lines = (L.heard || []).filter(h => !h.fid || E.inScope(S, h.fid));
     /* A goal shows what its own customer said first, then what everyone said (the brief, tech talk), where shared nouns live. */
     if (o.fid) { const own = lines.filter(h => h.fid === o.fid); lines = own.concat(lines.filter(h => !h.fid)); }
-    const nameOf = r => SDT.charName(r);
+    /* Without the cast (Dec 9), a line is labelled by where it comes from, not who said it. */
+    const cast = SDT.castOn(), srcOf = h => h.fid ? ((L.features.find(f => f.id === h.fid) || {}).title || 'Requirement') : h.src === 'brief' ? 'The brief' : h.src === 'tech' ? 'Tech talk' : h.src === 'idea' ? 'Idea' : 'Note';
+    const nameOf = r => SDT.charName(r), who = h => cast ? nameOf(h.who) : srcOf(h);
+    const face = (h, w, ht) => cast ? `<svg viewBox="-30 -46 60 76" width="${w}" height="${ht}" aria-hidden="true">${SDT.drawCharacter(h.who, 0, 0, 'idle')}</svg>` : '';
     const choice = pickWord ? L.nouns.filter(n => n.word === pickWord && !n.line) : [];
     /* The answer to a tapped word opens right under the line it was tapped in, not at the bottom of the list. */
     const answer = (choice.length > 1 ? `<div class="hpick"><span>“${SDT.esc(pickWord)}” could become:</span>${choice.map(n => `<button type="button" class="btn small" data-add="${n.ent}">${SDT.esc(E.entDef(L, n.ent).name)}${E.entDef(L, n.ent).hint ? ` <small class="hph">${SDT.esc(E.entDef(L, n.ent).hint)}</small>` : ''} <span class="cost">+${L.entityDays}d</span></button>`).join('')}<button type="button" class="lnk" data-pickclose="1">never mind</button></div>` : '')
       + (missWord ? `<p class="hmiss">“${SDT.esc(missWord)}” is too small a word to store. Any other word can become an entity; the real ones are the things people name: who, what is bought, what is kept.</p>` : '');
-    if (o.bare) return `<section class="heard qheard"><div class="hlines">${lines.map((h, i) => `<div class="hline ${o.fid && h.fid === o.fid ? 'own' : ''}"><svg viewBox="-30 -46 60 76" width="26" height="33" aria-hidden="true">${SDT.drawCharacter(h.who, 0, 0, 'idle')}</svg><p><b>${SDT.esc(nameOf(h.who))}:</b> ${mark(SDT.briefing && h.src === 'brief' ? SDT.briefing.fill(L, h.text) : h.text)}</p></div>${i === Math.max(0, Math.min(wordAt, lines.length - 1)) ? answer : ''}`).join('')}</div></section>`;
+    if (o.bare) return `<section class="heard qheard"><div class="hlines">${lines.map((h, i) => `<div class="hline ${o.fid && h.fid === o.fid ? 'own' : ''}">${face(h, 26, 33)}<p><b>${SDT.esc(who(h))}:</b> ${mark(SDT.briefing && h.src === 'brief' ? SDT.briefing.fill(L, h.text) : h.text)}</p></div>${i === Math.max(0, Math.min(wordAt, lines.length - 1)) ? answer : ''}`).join('')}</div></section>`;
     return `<section class="panel heard"><h2>What people said <small>tap a word to make it an entity · <span class="cost">+${L.entityDays}d</span> per entity · tap it again to take it back</small></h2>
 
-      <div class="hlines">${lines.map((h, i) => `<div class="hline"><svg viewBox="-30 -46 60 76" width="30" height="38" aria-hidden="true">${SDT.drawCharacter(h.who, 0, 0, 'idle')}</svg><p><b>${SDT.esc(nameOf(h.who))}:</b> ${mark(SDT.briefing && h.src === 'brief' ? SDT.briefing.fill(L, h.text) : h.text)}</p></div>${i === Math.max(0, Math.min(wordAt, lines.length - 1)) ? answer : ''}`).join('')}</div>
+      <div class="hlines">${lines.map((h, i) => `<div class="hline">${face(h, 30, 38)}<p><b>${SDT.esc(who(h))}:</b> ${mark(SDT.briefing && h.src === 'brief' ? SDT.briefing.fill(L, h.text) : h.text)}</p></div>${i === Math.max(0, Math.min(wordAt, lines.length - 1)) ? answer : ''}`).join('')}</div>
       <label class="htoggle"><input type="checkbox" data-shownouns="1" ${showNouns ? 'checked' : ''}> Underline the nouns for me</label>
     </section>`;
   }
@@ -850,7 +853,7 @@
       return `<div class="bpm-n bpm-pick" data-mid="g:${fid}" style="--c:${reqCol(L, S, fid)}" role="group" aria-label="${SDT.esc(f.title)}: find its core entities">
         <div class="pk-h"><span class="pk-q" aria-hidden="true">?</span><b><small>The requirement</small>Users should be able to ${SDT.esc(f.fr || String(f.title).toLowerCase())}.</b></div>
         <details class="pk-what" ${E.ents(L, S).length ? '' : 'open'}><summary>What's a core entity?</summary><p>A thing your system stores or sends. Each one becomes a database table and an API resource. A ride app has Rider, Driver and Trip.</p></details>
-        <p class="pk-do"><span class="pk-tap" aria-hidden="true">👆</span><span>Tap them in what people said. <span class="cost">+${L.entityDays}d</span> each</span></p>
+        <p class="pk-do"><span class="pk-tap" aria-hidden="true">👆</span><span>${SDT.castOn() ? "Tap them in what people said." : "Tap them in the text below."} <span class="cost">+${L.entityDays}d</span> each</span></p>
         ${(() => { const ns = nfrsOf(L, S, fid).filter(x => DATAQ.includes(x.q.id)); return ns.length ? `<p class="pk-nfr">You decided ${ns.map(x => nfrChip(x)).join(' ')} What it stores carries that.</p>` : ''; })()}
         ${heard(ui, { fid, bare: true })}
         <div class="pk-ft">${need > 1 ? `<span class="pk-n">${got} of ${need} found</span>` : ''}<label class="htoggle"><input type="checkbox" data-shownouns="1" ${showNouns ? 'checked' : ''}> Underline the nouns for me</label><button type="button" class="lnk pk-from" data-carry="1">↺ From your requirements</button></div></div>`; }
