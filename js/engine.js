@@ -1090,6 +1090,7 @@
     realtime: { client: 'one' },
     deliver:  { client: 'one' }
   };
+  E.canCallAny = (L, S, id) => !!CALLS[catOfId(L, S, id)];
   E.edgeOk = (L, S, a, b, kind) => { const ca = catOfId(L, S, a), cb = catOfId(L, S, b); const ok = (CALLS[ca] || {})[cb]; return !!ok && ok.split(' ').includes(kind || E.kindOf(L, S, a, b)); };
   /* The calls of one requirement that are wired correctly and reached from the client: these light up. */
   E.litEdges = (L, S, fid) => {

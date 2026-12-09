@@ -8,6 +8,7 @@
   let placing = null, moving = null, drawFid = null, head = null, drawLog = [], selected = null, roadSel = null, crewSel = false, nfrSel = null, tracing = null, traceView = null, loadMode = false, openReq = null, walking = null, editing = false, linkMode = false, reqMin = false, edFresh = false, edRoot = null, edUi = null, popHooked = false;
   /* The app in high-level design (Dec 3): open or not, its tab, which call of the screen you are linking, and where a component added from the app gets linked from. */
   let appOpen = false, appTab = 'screens', callIx = 0, linkAdd = null, coachOff = false;
+  let flowFid = null, flowPick = null, flowPend = null;
   const game = () => SDT.config.focus !== 'coach';
 
   /* Trace a request: walk one endpoint through the city, hop by hop. */
@@ -501,8 +502,8 @@
      so the next tap starts a new road. */
   /* Requirement paths: the road is drawn for one requirement at a time, from Customers on. */
   const reqTitle = (L, fid) => (L.features.find(f => f.id === fid) || {}).title || fid;
-  function pathAdd(root, ui, from, to) {
-    const S = ui.S, L = ui.L, nodes = E.nodes(L, S), nm = id => E.nodeName(nodes.find(n => n.id === id)), fid = drawFid, P = S.build.paths;
+  function pathAdd(root, ui, from, to, fidArg) {
+    const S = ui.S, L = ui.L, nodes = E.nodes(L, S), nm = id => E.nodeName(nodes.find(n => n.id === id)), fid = fidArg || drawFid, P = S.build.paths;
     if (to === 'internet' && from === 'internet') { head = 'internet'; SDT.sound.play('click'); draw(root, ui); say(ui, `${reqTitle(L, fid)} starts at ${nm('internet')}. Tap the first component their request reaches.`); return; }
     if (!E.onPath(S, fid, from)) { SDT.sound.play('error'); say(ui, `A path stays in one piece: continue from ${nm('internet')} or a component already on ${reqTitle(L, fid)}'s path.`, 'sweat'); return; }
     const es = P[fid] = P[fid] || [], i = es.findIndex(e => e[0] === from && e[1] === to);
@@ -527,7 +528,7 @@
   const baseFlat = () => angle()[0] === 'top' && SDT.board.theme().pods ? 0.72 : angle()[2];
   function boardOpts(ui, bopts) {
     const ov = !walking && nfrOverlay(ui), bend = !walking && !ov ? bendMarks(ui) : null;
-    return Object.assign({ placing: !!placing || !!moving, moving, selected: drawFid ? (head === 'internet' ? null : head) : selected, roadSel, drawFid, noDoors: appOn(ui) }, bend || {}, ov ? { status: ov.status, hosts: ov.hosts } : {}, bopts || {});
+    return Object.assign({ placing: !!placing || !!moving, moving, selected: drawFid ? (head === 'internet' ? null : head) : selected, roadSel, drawFid: drawFid || (flowOn(ui) ? curFlow(ui) : null), noDoors: appOn(ui) }, bend || {}, ov ? { status: ov.status, hosts: ov.hosts } : {}, bopts || {});
   }
   function tilt(root, ui) { const to = baseFlat(); if (Math.abs(SDT.board.flat - to) < 0.01) return; SDT.board.flatTo(to, () => { const bd = root.querySelector('#board'); if (bd) SDT.board.draw(bd, ui, boardOpts(ui)); }, 450); }
   /* Doors are keyboard buttons too. */
@@ -665,7 +666,7 @@
      While a screen is being linked, "Add a component" points here and the new one is linked from where you are. */
   let paneTop = {};
   function compTray(ui) {
-    if (walking || placing || ((selected || roadSel) && phone())) return '';
+    if (walking || placing || phone()) return '';
     const L = ui.L, ks = shopOf(L, ui.S);
     const item = k => { const st = SDT.componentStats(k); return `<span class="ht-w"><button type="button" class="ht-i ${placing === k ? 'on' : ''}" data-shop="${k}" draggable="true" title="${SDT.esc(st.blurb || '')}"><span class="si-ico c-${st.cat}">${SDT.icon(SDT.catIcon(k), 15)}</span><span class="ht-n">${SDT.esc(SDT.skinName(k, true))}</span><span class="ht-c">${SDT.money(st.cost)} · ${st.days}d</span></button><button type="button" class="sinfo" data-learn="${k}" aria-label="About ${SDT.esc(SDT.skinName(k, true))}">i</button></span>`; };
     const from = linkAdd ? E.nodeName(E.nodes(L, ui.S).find(n => n.id === linkAdd) || { id: linkAdd }) : '';
@@ -687,6 +688,65 @@
       <b class="ha-q">${m && m.working ? '✓ This screen works end to end. Walk it, or keep linking.' : `Where does the request go after <span class="ha-at">${SDT.esc(hn)}</span>? Tap that component on the map.`}</b>
       ${linksList(ui, drawFid)}
       <div class="ha-acts">${drawLog.some(x => x[0] === drawFid) ? '<button type="button" class="btn small" data-rqundo="1">↶ Undo</button>' : ''}<button type="button" class="btn small" data-hadd="1">🧩 Add a component</button>${k < n - 1 ? `<button type="button" class="btn small" data-hnext="1">Next call ›</button>` : ''}${m && m.working ? `<button type="button" class="btn small primary" data-walk="${drawFid}">▶ Walk it</button>` : ''}<button type="button" class="btn small ${m && m.working ? '' : 'primary'}" data-rqdone="1">Done</button></div></div>`;
+  }
+  /* The flow builder (phones, Dec 8: "rework high-level design on the phone: creating links isn't intuitive, the screen
+     is crowded, with many links it's hard to tell what a requirement is missing, and how do you represent Redis?").
+     One requirement at a time: tabs say which ones work; the map draws only that requirement's path; below it, the
+     request flow is a list that starts at the app. "X calls next…" picks the next component (on the map, or a new
+     one you then place); ✕ removes a hop; "X also calls…" adds a branch, which is how a cache or a queue sits
+     beside the main chain. Walk it shows whether it works and where it stops. */
+  const flowOn = ui => appOn(ui) && phone();
+  const curFlow = ui => { const fs = reqs(ui); if (!flowFid || !fs.includes(flowFid)) flowFid = goalFid(ui) || fs[0] || null; return flowFid; };
+  const FST = { none: ['○', 'none'], part: ['◐', 'part'], linked: ['◐', 'part'], bad: ['✗', 'no'], walked: ['✓', 'ok'], peak: ['✓', 'ok'] };
+  function flowTabs(ui) {
+    const fs = reqs(ui), L = ui.L, cur = curFlow(ui), ok = fs.filter(f => ['walked', 'peak'].includes(scrState(ui, f))).length;
+    return `<div class="hf-tabs" role="tablist" aria-label="Requirements: ${ok} of ${fs.length} work">${fs.map(f => { const st = scrState(ui, f), [ic, cl] = FST[st]; return `<button type="button" role="tab" class="hf-tab ${f === cur ? 'on' : ''}" data-flowf="${f}" aria-selected="${f === cur}" style="--rq:${SDT.reqColor(L, f)}"><i class="rq-dot" aria-hidden="true"></i>${SDT.esc(reqTitle(L, f))}<span class="hf-st ${cl}" aria-label="${SCR[st][0]}">${ic}</span></button>`; }).join('')}</div>`;
+  }
+  const catOf = k => (SDT.componentStats(k) || {}).cat || '';
+  function flowPanel(ui) {
+    const L = ui.L, S = ui.S, f = curFlow(ui); if (!f) return '';
+    const nodes = E.nodes(L, S), nd = id => nodes.find(n => n.id === id) || { id, kind: id }, nm = id => id === 'internet' ? appName(ui) + ' app' : E.nodeName(nd(id));
+    const es = S.build.paths[f] || [], kids = id => es.filter(e => e[0] === id).map(e => e[1]);
+    const st = scrState(ui, f), w = (S.build.walks || {})[f], ac = E.apiCheck(L, S), cs = callsOf(ui, f);
+    const arrow = (a, b) => ({ one: '→', two: '↔' })[E.kindOf(L, S, a, b)] || '⇄';
+    const seen = new Set(['internet']), rows = [];
+    const icon = id => SDT.icon(id === 'internet' ? 'phone' : SDT.catIcon(nd(id).kind), 15);
+    const addBtn = (id, also) => `<li class="hf-add" style="--d:${0}"><button type="button" data-fpick="${SDT.esc(id)}">+ ${SDT.esc(nm(id))} ${also ? 'also calls…' : 'calls next…'}</button></li>`;
+    const walk = (id, depth) => {
+      const ks = kids(id);
+      ks.forEach(k => {
+        const back = seen.has(k);
+        rows.push(`<li class="hf-hop ${back ? 'back' : ''}" style="--d:${depth}"><span class="hf-ar" aria-hidden="true">${arrow(id, k)}</span>${icon(k)}<b>${SDT.esc(k === 'internet' ? 'back to ' + nm(k) : nm(k))}</b>${k !== 'internet' && !back ? `<small>${SDT.esc(catOf(nd(k).kind))}</small>` : back && k !== 'internet' ? '<small>already above</small>' : ''}<button type="button" class="hf-x" data-rqoff="${SDT.esc(f)}|${SDT.esc(id)}>${SDT.esc(k)}" aria-label="Remove ${SDT.esc(nm(id))} calling ${SDT.esc(nm(k))}">✕</button></li>`);
+        if (!back) { seen.add(k); walk(k, depth + 1); }
+      });
+      if (E.canCallAny(L, S, id)) rows.push(addBtn(id, ks.length > 0).replace('--d:0', '--d:' + depth));
+    };
+    rows.push(`<li class="hf-hop root" style="--d:0">${icon('internet')}<b>${SDT.esc(nm('internet'))}</b><small>every request starts here</small></li>`);
+    walk('internet', 1);
+    const orphan = es.filter(([a]) => !seen.has(a));
+    const why = w && st === 'bad' ? `<p class="hf-why">✗ ${SDT.esc(w.why || '')}</p>${modelFixBtn(ui, f)}` : '';
+    const stLine = st === 'none' ? `<p class="hf-tip">Tap “+ ${SDT.esc(nm('internet'))} calls next…” and pick the first component the request reaches.</p>`
+      : st === 'part' ? '<p class="hf-tip">Not complete yet. Walk it to see where it stops.</p>'
+      : st === 'linked' ? '<p class="hf-tip">Linked. Walk it to check it works.</p>'
+      : st === 'walked' ? `<p class="hf-ok">✓ Works end to end${w && w.ms ? ' · ' + w.ms + ' ms' : ''}</p>` : st === 'peak' ? `<p class="hf-ok">✓ Holds at ${E.W(L, S).dropX || 10}x</p>` : '';
+    const acts = st === 'none' ? '' : `<div class="hf-acts"><button type="button" class="btn small ${['part', 'linked', 'bad'].includes(st) ? 'primary' : ''}" data-walk="${f}">▶ ${w ? 'Walk again' : 'Walk it'} <span class="cost free">free</span></button>${['walked', 'peak'].includes(st) ? `<button type="button" class="btn small" data-peak="${f}">${SDT.icon('bolt', 13)} At ${E.W(L, S).dropX || 10}x <span class="cost">${SDT.checkCost(L, 1)}</span></button>` : ''}</div>`;
+    return `<section class="hflow" aria-label="Request flow for ${SDT.esc(reqTitle(L, f))}" style="--rq:${SDT.reqColor(L, f)}">
+      <div class="hf-h"><b>Make “${SDT.esc(reqTitle(L, f))}” work</b><span class="ha-tag ${SCR[st][1]}">${SCR[st][0]}</span></div>
+      ${cs.length ? `<p class="hf-calls">${cs.map(op => { const i = ac && ac.served[op.id], ep = i != null ? S.api.eps[i] : null; return `<code>${SDT.esc(ep ? E.epLine(L, ep) : callName(op))}</code>`; }).join(' ')}</p>` : ''}
+      <ol class="hf-tree">${rows.join('')}</ol>
+      ${orphan.length ? `<p class="hf-tip">Not connected to the app yet:</p><ol class="hf-tree">${orphan.map(([a, b]) => `<li class="hf-hop" style="--d:0">${SDT.esc(nm(a))} → ${SDT.esc(nm(b))}<button type="button" class="hf-x" data-rqoff="${SDT.esc(f)}|${SDT.esc(a)}>${SDT.esc(b)}" aria-label="Remove ${SDT.esc(nm(a))} calling ${SDT.esc(nm(b))}">✕</button></li>`).join('')}</ol>` : ''}
+      ${stLine}${why}${acts}
+    </section>`;
+  }
+  function flowPicker(ui) {
+    if (!flowPick) return '';
+    const L = ui.L, S = ui.S, f = curFlow(ui), from = flowPick, nodes = E.nodes(L, S), es = S.build.paths[f] || [];
+    const nm = id => id === 'internet' ? appName(ui) + ' app' : E.nodeName(nodes.find(n => n.id === id) || { id });
+    const here = nodes.filter(n => n.id !== from && !es.some(e => e[0] === from && e[1] === n.id));
+    const item = n => { const st = SDT.componentStats(n.kind) || {}; return `<button type="button" class="hf-pi" data-fto="${SDT.esc(n.id)}"><span class="si-ico c-${st.cat || ''}">${SDT.icon(n.id === 'internet' ? 'phone' : SDT.catIcon(n.kind), 15)}</span><span><b>${SDT.esc(n.id === 'internet' ? 'back to the app' : nm(n.id))}</b><small>${n.id === 'internet' ? 'replies or pushes to the app' : 'on the map'}</small></span></button>`; };
+    const shop = shopOf(L, S).map(k => { const st = SDT.componentStats(k); return `<span class="hf-pw"><button type="button" class="hf-pi new" data-fnew="${k}"><span class="si-ico c-${st.cat}">${SDT.icon(SDT.catIcon(k), 15)}</span><span><b>${SDT.esc(SDT.skinName(k, true))}</b><small>new · ${SDT.money(st.cost)} · ${st.days}d</small></span></button><button type="button" class="sinfo" data-learn="${k}" aria-label="About ${SDT.esc(SDT.skinName(k, true))}">i</button></span>`; }).join('');
+    return `<div class="hf-back" data-fpick=""></div><div class="hf-pick" role="dialog" aria-modal="true" aria-label="${SDT.esc(nm(from))} calls…"><div class="hf-ph"><b>${SDT.esc(nm(from))} calls…</b><button type="button" class="ha-x" data-fpick="" aria-label="Close">✕</button></div>
+      <div class="hf-pb">${here.length ? `<h4>On your map</h4><div class="hf-grid">${here.map(item).join('')}</div>` : ''}<h4>Add a new one <small>then tap a free spot</small></h4><div class="hf-grid">${shop}</div></div></div>`;
   }
   /* Dec 8 ("it's not intuitive how to link components or remove links"): the screen's links are listed one per
      row, each with ✕ to remove it; tapping a component's name in the list carries on from there (to branch). */
@@ -714,7 +774,7 @@
         return { style: `--c:${SDT.reqColor(L, f)}`, html: `<div class="cr-card"><b>📱 ${SDT.esc(t)}</b><i>${cs.map(op => { const i = ac && ac.served[op.id], ep = i != null ? S.api.eps[i] : null; return ep ? SDT.esc(E.epLine(L, ep)) : SDT.esc(callName(op)) + ' (no endpoint)'; }).join(' · ')}</i>${tg.length ? `<span class="cr-tg">${tg.map(x => SDT.carry.chip(x)).join('')}</span>` : ''}</div>`, to: () => root.querySelector(`.hld-app [data-hrow="${f}"]`) }; }) }],
       after: () => { openReq = null; draw(root, ui); } });
   }
-  SDT.guide.now.build = ui => { const g = goalFid(ui); if (!g) return 'Every screen works and holds at 10x. Go Next.'; const st = scrState(ui, g), t = reqTitle(ui.L, g); return st === 'none' || st === 'part' ? `Open the app, pick “${t}” and tap Create links.` : st === 'linked' || st === 'bad' ? `Walk “${t}” from the app to see if it works.` : `Check “${t}” holds at 10x, or move on.`; };
+  SDT.guide.now.build = ui => { const g = goalFid(ui); if (!g) return 'Every screen works and holds at 10x. Go Next.'; const st = scrState(ui, g), t = reqTitle(ui.L, g); return st === 'none' || st === 'part' ? (flowOn(ui) ? `Pick “${t}” in the tabs and tap “+ … calls next” to add the next component.` : `Open the app, pick “${t}” and tap Create links.`) : st === 'linked' || st === 'bad' ? `Walk “${t}” from the app to see if it works.` : `Check “${t}” holds at 10x, or move on.`; };
   function hldFoot(ui) {
     const fs = reqs(ui), ok = fs.filter(f => ['walked', 'peak'].includes(scrState(ui, f))).length, nx = (SDT.get('phase', 'build').nextLabel || (() => 'Next'))(ui);
     return `<div class="hld-foot">${ui.S.phase > 0 ? '<button type="button" class="btn ghost" data-act="back">‹ Back <span class="cost">+1d</span></button>' : ''}${phone() && !drawFid && !walking ? `<button type="button" class="btn primary ha-open ${Object.values(ui.S.build.paths || {}).some(x => x.length) ? '' : 'pulse'}" data-happ="1">📱 Open ${SDT.esc(appName(ui))} <span class="cost">${ok}/${fs.length}</span></button>` : '<span class="hf-sp"></span>'}<button type="button" class="btn ${ok === fs.length ? 'primary' : ''}" data-act="next">${SDT.esc(nx)}</button></div>`;
@@ -734,7 +794,7 @@
     const solo = game();
     root.innerHTML = `<div class="build ${solo ? 'solo' : ''}">
       <section class="panel boardp ${fe ? 'editing' : ''} ${AO ? 'appon ' + (phone() ? 'phone' : 'docked') : ''}" ${fe ? `role="dialog" aria-modal="true" aria-label="${AO ? 'High-level design' : 'Edit your design'}"` : ''}>
-      ${fe && AO ? `<div class="hedbar"><div class="hed-row"><b class="hed-t">${SDT.icon('map', 16)} ${SDT.esc(SDT.get('phase', 'build').short)}</b>${SDT.guide.btn(ui, 'btn small guidebtn-q')}<button type="button" class="btn small" data-hedview="1">${SDT.esc(ui.view === 'alt' ? SDT.board.art().mainLabel : SDT.board.art().altLabel)}</button></div>${goalLine(ui)}${coach(ui)}</div>` : ''}
+      ${fe && AO ? `<div class="hedbar"><div class="hed-row"><b class="hed-t">${SDT.icon('map', 16)} ${SDT.esc(SDT.get('phase', 'build').short)}</b>${SDT.guide.btn(ui, 'btn small guidebtn-q')}<button type="button" class="btn small" data-hedview="1">${SDT.esc(ui.view === 'alt' ? SDT.board.art().mainLabel : SDT.board.art().altLabel)}</button></div>${flowOn(ui) ? flowTabs(ui) : goalLine(ui) + coach(ui)}</div>` : ''}
       ${fe && !AO ? `<div class="hedbar"><div class="hed-row"><b class="hed-t">${SDT.icon('gear', 16)} Editing</b><button type="button" class="btn small" data-hedview="1">${SDT.esc(ui.view === 'alt' ? SDT.board.art().mainLabel : SDT.board.art().altLabel)}</button><button type="button" class="btn small primary" data-hedit="0">Done</button></div><p class="hedsay" role="status">${drawFid ? '' : (() => { const fs = E.buildable(ui.L, ui.S).filter(f => E.inScope(ui.S, f)), ev = E.evaluate(ui.L, ui.S), ok = fs.filter(f => (ev.metrics[f] || {}).working).length; return `Pick a component below, then a free spot. Tap a customer in the Clients area to draw their path (${ok} of ${fs.length} work end to end).`; })()}</p></div>` : ''}
       <div class="board-h"><h2>Your system</h2>
         <div class="seg" role="group" aria-label="View"><button type="button" class="${ui.view !== 'alt' ? 'on' : ''}" data-view="main">${SDT.esc(SDT.board.art().mainLabel)}</button><button type="button" class="${ui.view === 'alt' ? 'on' : ''}" data-view="alt">${SDT.esc(SDT.board.art().altLabel)} <kbd>V</kbd></button></div></div>
@@ -755,6 +815,7 @@
           ${placing ? `<div class="placepill">${SDT.icon(SDT.catIcon(placing), 15)}<span class="pp-t">Tap a spot for <b>${SDT.esc(SDT.skinName(placing, true))}</b></span> <span class="cost">${SDT.money(SDT.componentStats(placing).cost)} · ${SDT.componentStats(placing).days}d</span>${(() => { const have = ui.mode() === 'full' && E.nodes(ui.L, ui.S).some(n => n.kind === placing), rc = have ? E.replicaCost(ui.S, placing) : null; const same = E.nodes(ui.L, ui.S).find(n => n.kind === placing), dv = same && ui.mode() === 'full' && !dived(ui, same.id) ? ` · +${ui.L.diveDays || 0.25}d deep dive` : ''; return rc != null ? `<span class="pp-or">or tap a ${SDT.esc(SDT.skinName(placing, true))} to add a copy <span class="cost">+${SDT.money(rc)}/mo${dv}</span></span>` : ''; })()}<button type="button" class="lnk" data-shop="${placing}">Cancel</button></div>` : ''}
         </div>
         ${phone() && E.pathMode(ui.S) && !placing && !AO ? pathSheet(ui) : ''}
+        ${flowOn(ui) && !drawFid ? flowPanel(ui) + flowPicker(ui) : ''}
         ${AO && phone() ? appHtml(ui) : ''}${AO && !(phone() && (drawFid || walking)) ? hldFoot(ui) : ''}
         ${traceView ? (() => { const tv = traceView, end = tv.shown >= tv.hops.length, good = tv.ok && (!tv.load || tv.holds), h = tv.hops[tv.shown - 1] || {};
           return `<p class="tracecap ${end ? (good ? 'ok' : 'no') : ''}">${SDT.esc(end ? (!tv.ok ? tv.why : tv.load ? `${tv.reply} · ${tv.verdict}` : `${tv.reply} in ${tv.ms} ms: ${tv.line}`) : (h.text || '') + (h.load ? ' ⚡ ' + h.load : ''))}</p>`; })() : ''}
@@ -802,6 +863,7 @@
     draw(root, ui); ui.refresh(lr);
     const nb = root.querySelector(`.bldg[data-id="${id}"]`); if (nb) nb.classList.add('drop');
     if (linkAdd && drawFid && appOn(ui)) { const from = linkAdd; linkAdd = null; setTimeout(() => pathAdd(root, ui, from, id), 350); }
+    if (flowPend && appOn(ui)) { const { fid, from, kind } = flowPend; flowPend = null; const it = (ui.S.build.items || []).find(x => x.id === id); if (!kind || !it || it.kind === kind) setTimeout(() => pathAdd(root, ui, from, id, fid), 350); }
     SDT.crew.send([{ c: it.c, r: it.r }], { n: Math.min(3, Math.ceil(st.days * 2)), work: 900 + st.days * 900, workMood: 'idle', doneMood: 'happy' });
     if (E.cashLeft(L, S) < 0) say(ui, 'We are out of money! Remove something.', 'sweat');
     else say(ui, `${SDT.skinName(kind, true)} is up.${grew.length ? ' The block grew ' + [grew.some(x => x === 'left' || x === 'right') && 'a column', grew.some(x => x === 'top' || x === 'bottom') && 'a row'].filter(Boolean).join(' and ') + ' beside it, so there is room to keep building.' : ''} Now connect it: tap it, then the component it calls.`);
@@ -959,6 +1021,11 @@
           if (g('[data-hatab]')) { appTab = g('[data-hatab]').dataset.hatab; if (appTab !== 'comps') linkAdd = null; SDT.sound.play('click'); draw(root, ui); const t = root.querySelector(`[data-hatab="${appTab}"]`); if (t) t.focus({ preventScroll: true }); return; }
           if (g('[data-hopen]')) { const f = g('[data-hopen]').dataset.hopen; openReq = openReq === f ? '_none' : f; SDT.sound.play('click'); draw(root, ui); const b2 = root.querySelector(`[data-hopen="${f}"]`); if (b2) b2.focus({ preventScroll: true }); return; }
           if (g('[data-hgoal]')) { openReq = g('[data-hgoal]').dataset.hgoal; appOpen = true; appTab = 'screens'; coachOff = true; SDT.sound.play('click'); draw(root, ui); return; }
+          if (g('[data-flowf]')) { flowFid = g('[data-flowf]').dataset.flowf; flowPick = null; selected = null; roadSel = null; SDT.sound.play('click'); draw(root, ui); return; }
+          if (g('[data-fpick]')) { flowPick = g('[data-fpick]').dataset.fpick || null; SDT.sound.play('click'); draw(root, ui); if (flowPick) { const b = root.querySelector('.hf-pick .hf-pi'); if (b) b.focus({ preventScroll: true }); } return; }
+          if (g('[data-fto]')) { const to = g('[data-fto]').dataset.fto, from = flowPick; flowPick = null; pathAdd(root, ui, from, to, curFlow(ui)); return; }
+          if (g('[data-fnew]')) { const k = g('[data-fnew]').dataset.fnew; flowPend = { fid: curFlow(ui), from: flowPick, kind: k }; flowPick = null; placing = k; selected = null; roadSel = null; SDT.sound.play('click'); draw(root, ui); say(ui, `Tap a free spot for ${SDT.skinName(k, true)}. It gets linked from ${E.nodeName(E.nodes(ui.L, ui.S).find(n => n.id === flowPend.from) || { id: flowPend.from })}.`); return; }
+          if (g('[data-hlink]') && flowOn(ui)) { flowFid = g('[data-hlink]').dataset.hlink; appOpen = false; coachOff = true; SDT.sound.play('click'); draw(root, ui); const pn = root.querySelector('.hflow'); if (pn) pn.scrollIntoView({ block: 'nearest' }); return; }
           if (g('[data-hlink]')) { const f = g('[data-hlink]').dataset.hlink; drawFid = f; openReq = f; head = 'internet'; callIx = 0; appOpen = false; linkAdd = null; coachOff = true; placing = null; moving = null; selected = null; roadSel = null; crewSel = false;
             SDT.sound.play('whoosh'); draw(root, ui); tilt(root, ui); say(ui, `${reqTitle(L0, f)}: start at the Client. Tap each component the request reaches, in order.`); return; }
           if (g('[data-hnext]')) { callIx++; head = 'internet'; SDT.sound.play('click'); draw(root, ui); say(ui, 'Next call: it starts at the Client again. Links you already made are there to follow.'); return; }
