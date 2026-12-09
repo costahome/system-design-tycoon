@@ -654,6 +654,17 @@
     return `<div class="ha-comps">${linkAdd ? `<p class="ha-note">Adding a component for <b>${SDT.esc(reqTitle(L, drawFid || ''))}</b>: it gets linked from <b>${SDT.esc(E.nodeName(E.nodes(L, ui.S).find(n => n.id === linkAdd) || { id: linkAdd }))}</b>.</p>` : '<p class="ha-note">Tap one, then a free spot on the map. Tap <b>i</b> to learn what it does.</p>'}${cats.map(c => `<h4>${SDT.esc(lab[c] || capW(c))}</h4><div class="ha-grid">${ks.filter(k => SDT.componentStats(k).cat === c).map(k => { const st = SDT.componentStats(k);
       return `<span class="sitem-w"><button type="button" class="sinfo" data-learn="${k}" aria-label="About ${SDT.esc(SDT.skinName(k, true))}">i</button><button type="button" class="sitem ${placing === k ? 'on' : ''}" data-shop="${k}" title="${SDT.esc(st.blurb || '')}"><span class="si-ico c-${st.cat}">${SDT.icon(SDT.catIcon(k), 16)}</span><span class="si-n">${SDT.esc(SDT.skinName(k, true))}</span><span class="si-c">${st.generic && st.cat !== 'service' && st.generic !== SDT.skinName(k, true) ? `<span class="si-g">${SDT.esc(st.generic)}</span> · ` : ''}${SDT.money(st.cost)} · ${st.days}d</span></button></span>`; }).join('')}</div>`).join('')}</div>`;
   }
+  /* Components live on the map, not inside the app (Dec 8: "it's not clear you need to open the app to grab the
+     components; make it more intrinsic"). A tray along the bottom of the map: tap one (or drag it), then a free spot.
+     While a screen is being linked, "Add a component" points here and the new one is linked from where you are. */
+  let paneTop = {};
+  function compTray(ui) {
+    if (walking || placing) return '';
+    const L = ui.L, ks = shopOf(L, ui.S);
+    const item = k => { const st = SDT.componentStats(k); return `<span class="ht-w"><button type="button" class="ht-i ${placing === k ? 'on' : ''}" data-shop="${k}" draggable="true" title="${SDT.esc(st.blurb || '')}"><span class="si-ico c-${st.cat}">${SDT.icon(SDT.catIcon(k), 15)}</span><span class="ht-n">${SDT.esc(SDT.skinName(k, true))}</span><span class="ht-c">${SDT.money(st.cost)} · ${st.days}d</span></button><button type="button" class="sinfo" data-learn="${k}" aria-label="About ${SDT.esc(SDT.skinName(k, true))}">i</button></span>`; };
+    const from = linkAdd ? E.nodeName(E.nodes(L, ui.S).find(n => n.id === linkAdd) || { id: linkAdd }) : '';
+    return `<div class="hld-tray ${linkAdd ? 'ask' : ''}" role="toolbar" aria-label="Components: tap one, then a free spot on the map"><div class="ht-h"><b>🧩 Components</b><small>${linkAdd ? `pick one: it's linked from ${SDT.esc(from)}` : 'tap one, then a free spot'}</small>${linkAdd ? '<button type="button" class="btn small ghost" data-hadd="0">Cancel</button>' : ''}</div><div class="ht-list">${ks.map(item).join('')}</div></div>`;
+  }
   function appHelp(ui) {
     const rv = ui.L.review || {}, x = E.W(ui.L, ui.S).dropX || 10;
     return `<div class="ha-help"><section><h4>How a screen gets to work</h4><ol><li><b>Create links.</b> Pick a screen. For each of its calls, tap every component the request reaches, in order, starting at the Client. One tap is one link.</li><li><b>Walk it</b> (free). Watch the request travel the map and see where it gets stuck.</li><li><b>At ${x}x</b> (paid). The same walk at launch day's peak: does it hold?</li></ol><p class="fine">Hello Interview: go through each functional requirement and draw the path its calls take.</p></section>
@@ -677,8 +688,8 @@
     if (walking) return `<div class="hld-app slim ${dock ? 'dock' : ''}" role="region" aria-label="${SDT.esc(appName(ui))}"><div class="ap-phone"><div class="ap-screen">${bar}<div class="ha-walk"><span class="ha-k">▶ WALKING · ${SDT.esc(reqTitle(ui.L, walking).toUpperCase())}</span><span class="ha-send"><span class="who" aria-hidden="true">👩</span><b>${SDT.esc((callsOf(ui, walking)[0] && callName(callsOf(ui, walking)[0])) || reqTitle(ui.L, walking))}</b><em>sending…</em></span></div></div></div></div>`;
     if (drawFid) return `<div class="hld-app slim ${dock ? 'dock' : ''}" role="region" aria-label="${SDT.esc(appName(ui))}"><div class="ap-phone"><div class="ap-screen">${bar}${linkCard(ui)}</div></div></div>`;
     if (!dock && !appOpen) return '';
-    const tabs = `<div class="ap-tabs" role="tablist">${[['screens', '📱 Screens'], ['comps', '🧩 Components'], ['help', '🛟 Help']].map(([k, t]) => `<button type="button" role="tab" class="${appTab === k ? 'on' : ''}" data-hatab="${k}" aria-selected="${appTab === k}">${t}</button>`).join('')}</div>`;
-    return `${dock ? '' : '<div class="hld-appback" data-happ="0"></div>'}<div class="hld-app ${dock ? 'dock' : 'sheet'}" role="${dock ? 'region' : 'dialog'}" aria-label="${SDT.esc(appName(ui))}"><div class="ap-phone"><div class="ap-screen">${bar}${tabs}<div class="ha-pane">${appTab === 'comps' ? appComps(ui) : appTab === 'help' ? appHelp(ui) : appScreens(ui)}</div></div></div></div>`;
+    const tabs = `<div class="ap-tabs" role="tablist">${[['screens', '📱 Screens'], ['help', '🛟 Help']].map(([k, t]) => `<button type="button" role="tab" class="${appTab === k ? 'on' : ''}" data-hatab="${k}" aria-selected="${appTab === k}">${t}</button>`).join('')}</div>`;
+    return `${dock ? '' : '<div class="hld-appback" data-happ="0"></div>'}<div class="hld-app ${dock ? 'dock' : 'sheet'}" role="${dock ? 'region' : 'dialog'}" aria-label="${SDT.esc(appName(ui))}"><div class="ap-phone"><div class="ap-screen">${bar}${tabs}<div class="ha-pane" data-hpane="${appTab}">${appTab === 'help' ? appHelp(ui) : appScreens(ui)}</div></div></div></div>`;
   }
   /* API → high-level design hand-off (Dec 3): each screen arrives with its calls, the endpoints that
      answer them and its targets, and lands on its row in the app. */
@@ -697,10 +708,11 @@
   }
   function coach(ui) {
     if (coachOff || drawFid || walking || appOpen || Object.values(ui.S.build.paths || {}).some(x => x.length)) return '';
-    return `<div class="hld-coach" role="note"><span class="who" aria-hidden="true">🧑‍💼</span><p><b>Sam</b><br>Our app is on the map now: it's the <b>Client</b>. ${phone() ? '<b>Open it</b>' : 'In the app on the left,'} pick a screen and tap <b>Create links</b>. Every screen needs a path through the system.</p><button type="button" class="ha-x" data-hcoach="0" aria-label="Dismiss">${SDT.icon('x', 14)}</button></div>`;
+    return `<div class="hld-coach" role="note"><span class="who" aria-hidden="true">🧑‍💼</span><p><b>Sam</b><br>Our app is on the map now: it's the <b>Client</b>. ${phone() ? '<b>Open it</b>' : 'In the app on the left,'} pick a screen and tap <b>Create links</b>. Every screen needs a path through the system. Components are in the tray at the bottom of the map.</p><button type="button" class="ha-x" data-hcoach="0" aria-label="Dismiss">${SDT.icon('x', 14)}</button></div>`;
   }
   function draw(root, ui, bopts) {
     const sideHtml = side(ui), insp = side.insp || '';
+    { const pn = root.querySelector('.ha-pane'); if (pn) paneTop[pn.dataset.hpane] = pn.scrollTop; }
     const AO = appOn(ui); if (AO && !editing) editing = true;
     const fe = fullEdit(), peek = phone() && !editing && !walking;
     SDT.board.aspect = null;
@@ -722,6 +734,7 @@
           <div class="mmwrap"></div>
           ${solo && !placing ? mapBar(ui) + (AO ? '' : reqOverlay(ui)) : ''}
           ${AO ? coach(ui) + (phone() ? '' : appHtml(ui)) : ''}
+          ${AO && !peek ? compTray(ui) : ''}
           ${peek ? `<button type="button" class="editcover" data-hedit="1" aria-label="Edit your design, full screen"><span class="ec-chip">${SDT.icon('gear', 15)} Tap to edit</span></button>` : ''}
           ${placing || drawFid ? '' : pop(ui)}
           ${placing || phone() || AO ? '' : drawPill(ui)}
@@ -736,6 +749,7 @@
         <p class="fine">${placing ? 'Esc to cancel.' : E.pathMode(ui.S) && phone() ? 'Pick a component below, then tap a spot for it. To connect things, tap a customer in the blue Clients area: each one wants one requirement, and its path is built one call at a time.' : E.pathMode(ui.S) ? 'Pick a component below (or drag it onto the map), then tap a free spot. Each customer in the blue Clients area wants one requirement: tap one (or drag it onto a component), then tap each component their request passes through, in order. Tap a component already on the path to branch from it. Tap i on any component to learn what it does.' : 'Pick a component below (or drag it onto the map), then tap a free spot. Roads run the way calls go: tap a component, then the one it calls (or drag from one to the other). Tap i on any component to learn what it does.'}</p>
       </section>
       ${solo ? '' : `<div class="side">${sideHtml}</div>`}</div>`;
+    { const pn = root.querySelector('.ha-pane'); if (pn && paneTop[pn.dataset.hpane]) pn.scrollTop = paneTop[pn.dataset.hpane]; }
     if (fe) { const z = (root.querySelector('.board-wrap') || root.querySelector('.board-zone')).getBoundingClientRect(); if (z.width > 0 && z.height > 0) SDT.board.aspect = z.height / z.width;
       /* The map's box changes height (a sheet opens or closes): keep the view's centre and width. */
       const v = SDT.board.view; if (v && SDT.board.aspect) { const cy = v.y + v.h / 2; v.h = v.w * SDT.board.aspect; v.y = cy - v.h / 2; }
@@ -923,7 +937,7 @@
         dragged = false;
         /* The app (Dec 3). */
         if (appOn(ui)) { const g = sel => e.target.closest(sel), L0 = ui.L, S0 = ui.S;
-          if (g('[data-happ]')) { appOpen = g('[data-happ]').dataset.happ === '1'; if (appOpen) { appTab = 'screens'; coachOff = true; } SDT.sound.play(appOpen ? 'whoosh' : 'click'); draw(root, ui); if (appOpen) { const t = root.querySelector('.hld-app [data-hatab].on'); if (t) t.focus({ preventScroll: true }); } return; }
+          if (g('[data-happ]')) { appOpen = g('[data-happ]').dataset.happ === '1'; if (appOpen) { if (appTab === 'comps') appTab = 'screens'; coachOff = true; } SDT.sound.play(appOpen ? 'whoosh' : 'click'); draw(root, ui); if (appOpen) { const t = root.querySelector('.hld-app [data-hatab].on'); if (t) t.focus({ preventScroll: true }); } return; }
           if (g('[data-hcoach]')) { coachOff = true; SDT.sound.play('click'); draw(root, ui); return; }
           if (g('[data-hatab]')) { appTab = g('[data-hatab]').dataset.hatab; if (appTab !== 'comps') linkAdd = null; SDT.sound.play('click'); draw(root, ui); const t = root.querySelector(`[data-hatab="${appTab}"]`); if (t) t.focus({ preventScroll: true }); return; }
           if (g('[data-hopen]')) { const f = g('[data-hopen]').dataset.hopen; openReq = openReq === f ? '_none' : f; SDT.sound.play('click'); draw(root, ui); const b2 = root.querySelector(`[data-hopen="${f}"]`); if (b2) b2.focus({ preventScroll: true }); return; }
@@ -931,9 +945,9 @@
           if (g('[data-hlink]')) { const f = g('[data-hlink]').dataset.hlink; drawFid = f; openReq = f; head = 'internet'; callIx = 0; appOpen = false; linkAdd = null; coachOff = true; placing = null; moving = null; selected = null; roadSel = null; crewSel = false;
             SDT.sound.play('whoosh'); draw(root, ui); tilt(root, ui); say(ui, `${reqTitle(L0, f)}: start at the Client. Tap each component the request reaches, in order.`); return; }
           if (g('[data-hnext]')) { callIx++; head = 'internet'; SDT.sound.play('click'); draw(root, ui); say(ui, 'Next call: it starts at the Client again. Links you already made are there to follow.'); return; }
-          if (g('[data-hadd]')) { linkAdd = head || 'internet'; appTab = 'comps'; appOpen = true; SDT.sound.play('click'); const keep = drawFid; drawFid = null; draw(root, ui); drawFid = keep; return; }
+          if (g('[data-hadd]')) { if (g('[data-hadd]').dataset.hadd === '0') { linkAdd = null; draw(root, ui); return; } linkAdd = head || 'internet'; SDT.sound.play('click'); draw(root, ui); const t = root.querySelector('.hld-tray'); if (t) { t.classList.remove('nudge'); void t.offsetWidth; t.classList.add('nudge'); const b = t.querySelector('.ht-i'); if (b) b.focus({ preventScroll: true }); } return; }
           if (g('[data-rqdone]')) { drawFid = null; head = null; linkAdd = null; appOpen = phone(); appTab = 'screens'; SDT.sound.play('click'); draw(root, ui); tilt(root, ui); return; }
-          const cb = g('.bldg'); if (cb && cb.dataset.id === 'internet' && !drawFid && !placing && !moving && !walking) { appOpen = true; appTab = 'screens'; coachOff = true; SDT.sound.play('whoosh'); draw(root, ui); return; }
+          const cb = g('.bldg'); if (cb && cb.dataset.id === 'internet' && !drawFid && !placing && !moving && !walking) { appOpen = true; if (appTab === 'comps') appTab = 'screens'; coachOff = true; SDT.sound.play('whoosh'); draw(root, ui); return; }
           if (g('[data-walk]') || g('[data-peak]')) { appOpen = false; }
         }
         const he = e.target.closest('[data-hedit]');

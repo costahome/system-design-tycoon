@@ -4040,3 +4040,22 @@ body[data-dock="right"] #scene.docked:not(:has(.wall.showing-slide)),body[data-d
 .ec-goal .slist{margin:6px 0 2px}
 .bk .bk-sub{display:block;margin-top:1px;font:600 12px Nunito,sans-serif;text-transform:none;letter-spacing:0;color:#4a5868}
 @media (max-width:700px){.quest .bpm-pop{height:auto;top:8px}}
+/* High-level design: the components tray on the map (Dec 8). */
+.hld-tray{position:absolute;left:10px;right:10px;bottom:10px;z-index:15;background:#fff;color:#1d2a3a;color-scheme:light;border-radius:16px;box-shadow:0 8px 24px rgba(0,0,0,.3);padding:6px 8px 8px;display:grid;gap:4px}
+.boardp.appon.docked .hld-tray{left:394px}
+.hld-tray .ht-h{display:flex;align-items:center;gap:8px;font:700 14px Fredoka,Nunito,sans-serif;padding:0 4px}
+.hld-tray .ht-h small{font:600 12px Nunito,sans-serif;color:#4a5868}
+.hld-tray .ht-h .btn{margin-left:auto}
+.hld-tray .ht-list{display:flex;gap:6px;overflow-x:auto;padding-bottom:2px;scrollbar-width:thin}
+.hld-tray .ht-w{position:relative;flex:none;display:flex}
+.hld-tray .ht-i{display:grid;grid-template-columns:auto 1fr;grid-template-rows:auto auto;column-gap:6px;align-items:center;text-align:left;padding:6px 26px 6px 8px;border:2px solid #e3e8ef;border-radius:12px;background:#f7f9fc;color:#1d2a3a;cursor:grab;min-height:44px}
+.hld-tray .ht-i .si-ico{grid-row:1/3}
+.hld-tray .ht-n{font:700 13px Nunito,sans-serif;white-space:nowrap}
+.hld-tray .ht-c{font:600 11px Nunito,sans-serif;color:#4a5868;white-space:nowrap}
+.hld-tray .ht-i:hover,.hld-tray .ht-i:focus-visible,.hld-tray .ht-i.on{border-color:#d63a2f}
+.hld-tray .sinfo{position:absolute;right:4px;top:4px}
+.hld-tray.ask{box-shadow:0 0 0 4px #ffd60a,0 8px 24px rgba(0,0,0,.3)}
+.hld-tray.nudge{animation:apNudge .5s}
+@media (prefers-reduced-motion:reduce){.hld-tray.nudge{animation:none}}
+.boardp.appon:has(.hld-tray) .flowkey{bottom:108px}
+.boardp.appon:has(.hld-tray) .mmwrap{bottom:108px}

@@ -41,7 +41,7 @@
     ['.mapctl [data-linkmode]', 'link'], ['.mapctl [data-hedangle]', 'view'], ['.mapctl [data-hedit]', 'full'], ['.mapctl [data-zoom]', 'zoom'], ['.mapctl [data-rot]', 'rotate'],
     ['.wk-nfr', 'nfr'], ['.walkbtns [data-peak]', 'peakwalk'], ['.walkbtns [data-walk]', 'walk'],
     ['#board .cust', 'customer'], ['#board .clientzone', 'clientzone'], ['#board .pod', 'pod'], ['#board .rdg', 'road'],
-    ['#board .bldg', el => 'part:' + el.dataset.id], ['.tray .sitem', el => 'kind:' + el.dataset.shop], ['.tray', 'tray'],
+    ['#board .bldg', el => 'part:' + el.dataset.id], ['.tray .sitem', el => 'kind:' + el.dataset.shop], ['.hld-tray .ht-i', el => 'kind:' + el.dataset.shop], ['.tray', 'tray'], ['.hld-tray', 'tray'],
     ['.chip.cash', 'cash'], ['.chip.launchchip', 'launch'], ['.chip.burn', 'running'], ['.chip.timechip', 'timer'], ['[data-act="roadmap"]', 'roadmap'], ['.steps, .stepper, nav.phases', 'steps']
   ];
   const kindTip = kind => { const c = SDT.get('component', kind) || {}; const l = c.learn || {}; return [SDT.skinName ? SDT.skinName(kind) : kind, (l.what || c.blurb || '').replace(/\{(\w+)\}/g, (m, k) => SDT.skinName ? SDT.skinName(k, true) : k), kind]; };
