@@ -13,5 +13,6 @@ html = re.sub(r'<link rel="stylesheet" href="([^"]+)">', css, html)
 html = re.sub(r'<script src="([^"]+)"></script>', js, html)
 assert 'src="' not in html.split('<body>')[1], 'unbundled script left'
 out = root / 'dist' / 'index.html'
+out.parent.mkdir(parents=True, exist_ok=True)
 out.write_text(html)
 print(out, len(html), 'bytes')
