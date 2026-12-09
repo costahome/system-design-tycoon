@@ -1057,7 +1057,7 @@
   E.syncRoads = S => {
     if (!E.pathMode(S)) return;
     const seen = new Set(), out = [];
-    Object.keys(S.build.paths).forEach(fid => (S.build.paths[fid] || []).forEach(([a, b]) => { const k = a + '>' + b; if (!seen.has(k)) { seen.add(k); out.push([a, b]); } }));
+    Object.keys(S.build.paths).forEach(fid => (S.build.paths[fid] || []).forEach(([a, b]) => { const k = a + '>' + b; if (!seen.has(k) && !(E.SEQ(S) && seen.has(b + '>' + a))) { seen.add(k); out.push([a, b]); } }));
     S.build.roads = out;
   };
   /* Connections have a kind: 'rr' request and reply (the reply comes back the same way), 'one'
@@ -1068,6 +1068,7 @@
   E.kindDefault = (L, S, a, b) => {
     const ca = catOfId(L, S, a), cb = catOfId(L, S, b);
     if (ca === 'client' && cb === 'realtime') return 'two';
+    if (E.SEQ(S)) return 'one';
     if (cb === 'client' || ca === 'queue' || cb === 'queue' || cb === 'deliver' || cb === 'realtime') return 'one';
     return 'rr';
   };
@@ -1091,7 +1092,52 @@
     deliver:  { client: 'one' }
   };
   E.canCallAny = (L, S, id) => !!CALLS[catOfId(L, S, id)];
-  E.edgeOk = (L, S, a, b, kind) => { const ca = catOfId(L, S, a), cb = catOfId(L, S, b); const ok = (CALLS[ca] || {})[cb]; return !!ok && ok.split(' ').includes(kind || E.kindOf(L, S, a, b)); };
+  /* Ordered one-way paths (Dec 9: "call them paths; by default one-way, so the player connects the full path back
+     to the service and then back to the user; the order matters, so a Redis check can come before a trip to SQL,
+     and the order can be changed"). A requirement's path is an ordered list of steps [from, to]. Every step is
+     one-way. A step that goes back the way an earlier one came (Redis → Link svc after Link svc → Redis) is a
+     reply. Saves from before (pathV < 2) keep the old rules until high-level design converts them. */
+  E.SEQ = S => E.pathMode(S) && (S.build.pathV || 0) >= 2;
+  const ONEWAY = new Set(['queue', 'realtime', 'deliver']);
+  /* Read a path in order: which steps are calls and which are replies, whether each starts somewhere the request
+     has already reached, and whether every call hears back and the last step reaches the app. */
+  E.seqRead = (L, S, fid) => {
+    const es = (S.build.paths || {})[fid] || [], reached = new Set(['internet']), open = [], kinds = [], nm = id => id === 'internet' ? 'the app' : E.nodeName(E.nodes(L, S).find(n => n.id === id) || { id });
+    let bad = null;
+    es.forEach(([a, b], i) => {
+      if (!bad && !reached.has(a)) bad = { at: i, why: `step ${i + 1} starts at ${nm(a)}, which the request has not reached yet` };
+      const k = open.findIndex(o => o[0] === b && o[1] === a);
+      if (k >= 0) { kinds.push('reply'); open.splice(k, 1); }
+      else { const cb = catOfId(L, S, b), ca = catOfId(L, S, a); const one = ONEWAY.has(cb) || ca === 'queue' || ca === 'realtime' || ca === 'deliver' || (b === 'internet'); kinds.push(one ? 'one' : 'call'); if (!one) open.push([a, b, i]); }
+      reached.add(b);
+    });
+    if (!bad && open.length) { const o = open[0]; bad = { at: o[2], why: `${nm(o[1])} never answers ${nm(o[0])}: add a path from ${nm(o[1])} back to ${nm(o[0])}` }; }
+    if (!bad && es.length && es[es.length - 1][1] !== 'internet') bad = { at: es.length - 1, why: 'the answer never gets back to the app: the last path has to end at the app' };
+    if (!bad && !es.length) bad = { at: 0, why: 'no path yet' };
+    return { ok: !bad, why: bad ? bad.why : '', at: bad ? bad.at : -1, kinds };
+  };
+  /* Turn an unordered set of calls (reference designs, older saves) into an ordered path with replies: depth first
+     from the app, caches before stores, each call answered before the next one starts. */
+  E.seqify = (L, S, edges) => {
+    const out = {}; edges.forEach(([a, b]) => { (out[a] = out[a] || []).push(b); });
+    const rank = id => { const c = catOfId(L, S, id); return c === 'realtime' ? -1 : c === 'cache' ? 0 : c === 'data' ? 1 : c === 'blob' ? 2 : ONEWAY.has(c) ? 4 : 3; };
+    const seq = [], done = new Set();
+    const go = (a, stack) => {
+      (out[a] || []).slice().sort((x, y) => rank(x) - rank(y)).forEach(b => {
+        const k = a + '>' + b; if (done.has(k)) return; done.add(k);
+        if (b === 'internet') { seq.push([a, b]); return; }
+        const cb = catOfId(L, S, b), one = ONEWAY.has(cb) || ONEWAY.has(catOfId(L, S, a));
+        seq.push([a, b]);
+        if (!stack.includes(b)) go(b, stack.concat(b));
+        if (!one) seq.push([b, a]);
+      });
+    };
+    go('internet', ['internet']);
+    edges.forEach(e => { const k = e[0] + '>' + e[1]; if (!done.has(k)) { done.add(k); seq.push(e.slice()); } });
+    return seq;
+  };
+  E.toSeq = (L, S) => { if (!E.pathMode(S) || E.SEQ(S)) return S; Object.keys(S.build.paths || {}).forEach(f => { S.build.paths[f] = E.seqify(L, S, S.build.paths[f] || []); }); S.build.pathV = 2; E.syncRoads(S); return S; };
+  E.edgeOk = (L, S, a, b, kind) => { const ca = catOfId(L, S, a), cb = catOfId(L, S, b); if (E.SEQ(S)) return !!((CALLS[ca] || {})[cb] || (CALLS[cb] || {})[ca]); const ok = (CALLS[ca] || {})[cb]; return !!ok && ok.split(' ').includes(kind || E.kindOf(L, S, a, b)); };
   /* The calls of one requirement that are wired correctly and reached from the client: these light up. */
   E.litEdges = (L, S, fid) => {
     const es = E.edgesFor(S, fid).filter(([a, b]) => E.edgeOk(L, S, a, b)), seen = new Set(['internet']), lit = new Set();
@@ -1112,7 +1158,8 @@
       const out = {}, inn = {};
       nodes.forEach(n => { out[n.id] = []; inn[n.id] = []; });
       const add = (a, b) => { if (out[a] && inn[b] && !out[a].includes(b)) { out[a].push(b); inn[b].push(a); } };
-      edges.forEach(([a, b]) => { if (!pmode) return add(a, b); if (!E.edgeOk(L, S, a, b)) return; add(a, b); if (E.kindOf(L, S, a, b) === 'two') add(b, a); });
+      const fwd = []; if (E.SEQ(S)) { const seen = new Set(); edges.forEach(([a, b]) => { if (!seen.has(b + '>' + a)) fwd.push([a, b]); seen.add(a + '>' + b); }); }
+      (E.SEQ(S) ? fwd : edges).forEach(([a, b]) => { if (!pmode) return add(a, b); if (!E.edgeOk(L, S, a, b)) return; add(a, b); if (E.kindOf(L, S, a, b) === 'two') add(b, a); });
       const memo = {};
       const reach = (a, b) => {
         const k = a + '>' + b;
@@ -1150,12 +1197,16 @@
         else if (!why) why = !pub ? 'customers can\'t reach ' + E.nodeName(s) : (!stores.length ? E.nodeName(s) + ' has no data store for it' : !extReach ? 'no road to ' + (f.build.extName || (byId[f.build.ext] ? SDT.skinName(byId[f.build.ext].kind, true) : 'the payment provider')) : 'it never reaches the person: nothing goes from ' + (f.build.extName || SDT.skinName(byId[f.build.ext].kind, true)) + ' back to the client');
       });
       if (!best) { metrics[fid] = { working: false, why }; problems.push({ fid, why }); return; }
+      const sq = E.SEQ(S) ? E.seqRead(L, S, fid) : null;
+      if (sq && !sq.ok) { metrics[fid] = { working: false, why: sq.why, seq: sq.at }; problems.push({ fid, why: sq.why }); return; }
       const sid = best.svc.id;
       const viaEdge0 = ofKind('edge').some(e => reach('internet', e.id) && reach(e.id, sid));
       const rpcApi = (S.api.eps || []).some(ep => E.isRpc(ep) && ep.fid === fid);
       const viaEdge = viaEdge0 && !rpcApi;   // CDNs cannot cache RPC calls
       const viaGw = ofKind('gateway').some(g => reach('internet', g.id) && reach(g.id, sid));
-      const cacheFront = out[sid].some(id => kind(id) === 'cache');
+      /* With ordered paths, a cache only speeds up reads when the service asks it before it goes to the store. */
+      const seqEs = sq ? (S.build.paths[fid] || []) : null, firstIx = pred => seqEs.findIndex(([a, b]) => a === sid && pred(b));
+      const cacheFront = out[sid].some(id => kind(id) === 'cache') && (!seqEs || (() => { const ci = firstIx(b => byId[b] && kind(b) === 'cache'), si = firstIx(b => byId[b] && kind(b) !== 'cache' && f.build.store.includes(kind(b))); return ci >= 0 && (si < 0 || ci < si); })());
       const storeKinds = best.stores.map(kind);
       const durableStore = storeKinds.some(k => k === 'sql' || k === 'nosql');
       /* Feature traits come from the level (read, lat, cacheWrites, betterLat); the
@@ -1422,6 +1473,7 @@
   E.reqEndpoints = (L, S, fid) => { const ac = E.apiCheck(L, S); if (!ac) return []; return [...new Set(L.api.ops.filter(o => o.fid === fid).map(o => ac.served[o.id]).filter(i => i != null))]; };
   E.walkReq = (L, S, fid, opts) => {
     const eps = E.reqEndpoints(L, S, fid), steps = [];
+    if (E.SEQ(S)) { const sq = E.seqRead(L, S, fid); if (!sq.ok) return { ok: false, steps, why: sq.why.charAt(0).toUpperCase() + sq.why.slice(1) + '.', seq: sq.at }; }
     if (!eps.length) return { ok: false, steps, why: 'No endpoint in your API answers this requirement, so nothing can walk it. Add one in the API step, or live with it.' };
     for (const i of eps) {
       const t = E.trace(L, S, i, Object.assign({}, opts, { fid, part: steps.length, parts: eps.length }));
