@@ -4172,3 +4172,9 @@ body.nocast .stage-wrap,body.nocast .room-inline,body.nocast .meeting-stage{disp
 .ecg-test{margin-top:0}
 @media (prefers-reduced-motion:reduce){.bpm-pop.bpm-inl{animation:none}}
 .ec-h .x.x-word{width:auto;padding:0 8px;font:700 12px Nunito,sans-serif;color:#b3261e;border-radius:8px}
+.ec-row.tools.inl .bchips{margin-bottom:6px}
+.ec-row.tools.inl .toolpick{grid-template-columns:repeat(auto-fill,minmax(150px,1fr));margin-top:4px}
+.ec-row.tools.inl .tpick{min-height:24px}
+.ec-row.tools.inl .toolpick{grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:5px}
+.ec-row.tools.inl .tpick{padding:4px 8px;border-left-width:4px}
+.ec-row.tools.inl .tpick small{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;line-height:1.3}

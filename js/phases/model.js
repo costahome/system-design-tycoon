@@ -199,8 +199,15 @@
   function toolsRow(ui, e) {
     const L = ui.L, on = TOOLS.filter(t => toolOn(L, e, t));
     const note = lastTool && lastTool.e === e.id ? `<div class="toolnote" style="--c:${lastTool.col}"><b>${SDT.esc(lastTool.name)}</b> ${SDT.esc(lastTool.note)}</div>` : '';
-    return `<div class="ec-row tools"><span class="bk">Design moves${questOn() ? ' <small class="bk-sub">rules: unique, expiry, status, history…</small>' : ''}</span><div class="bchips">${on.map(t => `<button type="button" class="tchip" style="--c:${t.col}" data-untool="${e.id}|${t.id}" title="${SDT.esc(toolNote(L, e, t))} · tap to remove">${SDT.esc(t.name)} ×</button>`).join('')}${on.length ? '' : `<span class="tdrop-hint">${phoneTools() ? 'tap + tool to add a design move' : 'drag a tool from the toolbox here'}</span>`}<button type="button" class="fchip add tpick-btn" data-toolpick="${e.id}">${toolPick === e.id ? '− close' : '+ tool'}</button></div>
-      ${toolPick === e.id ? `<div class="toolpick">${toolsFor(L).filter(t => !on.includes(t)).map(t => `<button type="button" class="tpick" style="--c:${t.col}" data-tool="${e.id}|${t.id}"><b>${SDT.esc(t.name)}</b><small>${SDT.esc(t.d)}</small></button>`).join('')}</div>` : ''}${note}</div>`;
+    /* Dec 11: in the quest there is no toolbox strip. Tablets and desktops show every move inside the card,
+       tap to add, tap × to remove; phones open the moves as a sheet from "+ Add a move". */
+    const inl = questOn() && !phoneTools(), off = toolsFor(L).filter(t => !on.includes(t));
+    const onChips = on.map(t => `<button type="button" class="tchip" style="--c:${t.col}" data-untool="${e.id}|${t.id}" title="${SDT.esc(toolNote(L, e, t))} · tap to remove">${SDT.esc(t.name)} ×</button>`).join('');
+    const grid = `<div class="toolpick">${off.map(t => `<button type="button" class="tpick" style="--c:${t.col}" data-tool="${e.id}|${t.id}"><b>${SDT.esc(t.name)}</b><small>${SDT.esc(t.d)}</small></button>`).join('')}</div>`;
+    if (inl) return `<div class="ec-row tools inl"><span class="bk">Design moves <small class="bk-sub">rules: unique, expiry, status, history… · tap one to add it</small></span>${on.length ? `<div class="bchips">${onChips}</div>` : ''}${grid}${note}</div>`;
+    const hint = questOn() ? 'tap + Add a move' : phoneTools() ? 'tap + tool to add a design move' : 'drag a tool from the toolbox here';
+    return `<div class="ec-row tools"><span class="bk">Design moves${questOn() ? ' <small class="bk-sub">rules: unique, expiry, status, history…</small>' : ''}</span><div class="bchips">${onChips}${on.length ? '' : `<span class="tdrop-hint">${hint}</span>`}<button type="button" class="fchip add tpick-btn" data-toolpick="${e.id}">${toolPick === e.id ? '− close' : questOn() ? '+ Add a move' : '+ tool'}</button></div>
+      ${toolPick === e.id ? grid : ''}${note}</div>`;
   }
   const phoneTools = () => matchMedia('(max-width: 700px)').matches;
   /* The design-move sheet (phones): every move with what it does; tap one to apply it to the entity. */
@@ -923,9 +930,10 @@
   let inlFramed = null;
   function camInl(m) {
     const n = m.querySelector('.bpm-inl'), w = m.querySelector('.bpm-world');
-    if (!n || !w) { inlFramed = null; return; }
+    if (!n || !w) { inlFramed = null; if (w) w.style.gridTemplateColumns = ''; return; }
     const fw = m.clientWidth, fh = m.clientHeight;
-    const nw = Math.min(390, fw - 72); n.style.width = nw + 'px';
+    /* Wide enough for the design moves in three columns; the stories column moves over to make room. */
+    const nw = Math.min(fw > 900 ? 560 : 390, fw - 72); n.style.width = nw + 'px'; w.style.gridTemplateColumns = `250px ${Math.max(260, nw)}px 250px`;
     if (inlFramed !== n.dataset.inl) {
       inlFramed = n.dataset.inl; cam.k = 1;
       let x = 0, y = 0, el = n; while (el && el !== w) { x += el.offsetLeft; y += el.offsetTop; el = el.offsetParent; }
