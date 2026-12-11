@@ -4155,3 +4155,20 @@ body.nocast .pitchbar.memo{grid-template-columns:1fr}
 body.nocast .memo-text{font-size:16px}
 body.nocast .pb-goals.infacts{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
 body.nocast .stage-wrap,body.nocast .room-inline,body.nocast .meeting-stage{display:none!important}
+.pk-what .pk-ex{margin:6px 0 0;padding:6px 8px;border-left:3px solid #9aa6b4;background:#f4f7fb;font-style:italic}
+.pk-what .pk-ex b{font-style:normal}
+.pk-what .pk-focus{margin:6px 0 0}
+.pk-do .pk-focus{display:block;margin-top:2px;font:600 12px Nunito,sans-serif;color:#4a5868}
+/* Dec 11: an entity opens in place on the blueprint */
+.bpm-pop.bpm-inl{position:relative;inset:auto;right:auto;top:auto;bottom:auto;left:auto;height:auto;width:390px;max-width:none;z-index:2;overflow:auto;overscroll-behavior:contain;touch-action:pan-y;border-radius:14px;box-shadow:0 0 0 3px var(--accent),0 12px 30px rgba(0,0,0,.45);animation:bpminl .3s ease-out}
+.bpm-inl .ecard{min-height:0}
+.bpm-inl .bpm-x{position:sticky;float:right;top:8px;margin:8px 8px -40px 0;display:flex;align-items:center;gap:4px;width:auto;height:32px;padding:0 12px;border-radius:99px;background:var(--accent);color:var(--accent-ink,#fff);font:800 13px Nunito,sans-serif;box-shadow:0 2px 0 rgba(0,0,0,.25)}
+.bpm-inl .ec-h{padding-right:84px}
+@keyframes bpminl{from{opacity:.4;transform:scale(.92);transform-origin:top left}to{opacity:1;transform:none}}
+.ecg-step{display:flex;align-items:center;gap:8px;margin:12px 0 6px;font:800 12px Nunito,sans-serif;text-transform:uppercase;letter-spacing:.06em;color:var(--muted,#55667a)}
+.ecg-step span{display:grid;place-items:center;width:20px;height:20px;border-radius:50%;background:var(--accent);color:#fff;font-size:12px;letter-spacing:0}
+.ec-goal.ecg-top{margin-bottom:4px}
+.ecg-top .ecg-how{margin:4px 0 2px}
+.ecg-test{margin-top:0}
+@media (prefers-reduced-motion:reduce){.bpm-pop.bpm-inl{animation:none}}
+.ec-h .x.x-word{width:auto;padding:0 8px;font:700 12px Nunito,sans-serif;color:#b3261e;border-radius:8px}

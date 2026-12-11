@@ -363,33 +363,45 @@
     const pal = (d.fields || []).filter(f => !e.fields.includes(f));
     const kind = E.kindOf(L, S, e);
     return `<div class="ecard ${d.decoy ? 'decoy' : ''}" data-e="${e.id}">
-      <div class="ec-h">${e.plate ? `<span class="ec-pl pl-${e.plate}" title="${SDT.esc((PLATES.find(p => p.k === e.plate) || {}).name || '')} (PLATES)">${e.plate}</span>` : ''}<b>${SDT.esc(E.entName(L, S, e.id))}</b><span class="kind" title="${SDT.esc(kind)}">${SDT.esc(kind.split(' (')[0])}</span>${game() && !d.decoy ? `<span class="lhandle" draggable="true" data-draglink="${e.id}" title="Drag onto another entity to relate them">⇢ relate</span>` : ''}<button type="button" class="x" data-rm="${e.id}" aria-label="Remove ${SDT.esc(d.name)}">${SDT.icon('x', 14)}</button></div>
+      <div class="ec-h">${e.plate ? `<span class="ec-pl pl-${e.plate}" title="${SDT.esc((PLATES.find(p => p.k === e.plate) || {}).name || '')} (PLATES)">${e.plate}</span>` : ''}<b>${SDT.esc(E.entName(L, S, e.id))}</b><span class="kind" title="${SDT.esc(kind)}">${SDT.esc(kind.split(' (')[0])}</span>${game() && !d.decoy ? `<span class="lhandle" draggable="true" data-draglink="${e.id}" title="Drag onto another entity to relate them">⇢ relate</span>` : ''}<button type="button" class="x ${questOn() ? 'x-word' : ''}" data-rm="${e.id}" aria-label="Remove ${SDT.esc(d.name)}">${questOn() ? 'Remove' : SDT.icon('x', 14)}</button></div>
       <p class="fine">${d.decoy ? '' : `<code class="tbl" title="Table name">${SDT.esc(E.table(L, S, e.id))}</code> · `}${SDT.esc(d.hint || '')}</p>
       ${d.decoy && d.why ? `<p class="ec-why">${SDT.icon('search', 13)} ${SDT.esc(d.why)}</p>` : ''}
-      ${game() ? goalBlock(ui, e) : ''}
+      ${game() ? goalHead(ui, e) : ''}
       ${d.decoy ? '' : `${game() ? gameFields(ui, e, d, fks, pal) : `<div class="ec-row"><span class="bk">Fields</span><div class="bchips"><span class="fchip fixed">id</span>${fks.map(l => `<span class="fchip fk ${snapFk === e.id + ':' + l ? 'snap' : ''}" title="From: belongs to ${SDT.esc(E.entDef(L, l).name)}">${SDT.snake(E.fk(l))}</span>`).join('')}${e.fields.map(f => `<button type="button" class="fchip on" data-f="${e.id}:${f}" title="Tap to remove">${SDT.esc(SDT.snake(f))}</button>`).join('')}${pal.length ? `<button type="button" class="fchip add" data-open="${e.id}">${open === e.id ? '− close' : '+ field'}</button>` : ''}</div>
         ${open === e.id ? `<div class="palette bchips">${pal.map(f => `<button type="button" class="fchip" data-f="${e.id}:${f}">${SDT.esc(SDT.snake(f))}</button>`).join('')}</div>` : ''}</div>`}
       ${d.line ? `<div class="ec-row"><span class="bk">Joins</span><div class="bchips">${e.links.map(l => `<button type="button" class="achip on" data-link="${e.id}:${l}" title="Tap to unlink">${SDT.esc(E.entDef(L, l).name)} ×</button>`).join('')}${e.links.length < 2 ? joinPick(ui, e) : ''}</div></div>` : relRow(ui, e)}
       ${d.history && !game() ? `<div class="ec-row hist"><span class="bk">Design question</span><p class="hq">${SDT.esc(d.history.q)}</p><div class="bchips">${['one', 'each'].map(k => { const on = k === 'each' ? !!e.flags.appendOnly : (e.hist === 'one' && !e.flags.appendOnly); return `<button type="button" class="achip ${on ? 'on' : ''}" data-hist="${e.id}:${k}">${SDT.esc(d.history[k].label)}</button>`; }).join('')}</div>${e.flags.appendOnly || e.hist === 'one' ? `<p class="fine hnote">${SDT.esc(d.history[e.flags.appendOnly ? 'each' : 'one'].note)}</p>` : ''}</div>` : ''}
       ${game() ? '' : flagsRow(e, d)}`}
-      ${game() ? (goalBlock(ui, e) ? '' : cardStories(ui, e)) : ''}
+      ${game() ? (goalHead(ui, e) ? goalBlock(ui, e) : cardStories(ui, e)) : ''}
     </div>`;
   }
   /* In the quest, an entity's card starts with what it is for (Dec 8: "you tap to edit it, and then it's not clear
      what to do; everything is hidden behind a collapsed thing"): the requirement it serves, whether its data stories
      can happen, the stories themselves (open), and the three things you can change, each with a one-line why.
      The story and its complaint are the clue; nothing says which field or rule is missing. */
-  function goalBlock(ui, e) {
-    if (!questOn() || E.entDef(ui.L, e.id).decoy) return '';
+  function goalOf(ui, e) {
+    if (!questOn() || E.entDef(ui.L, e.id).decoy) return null;
     const L = ui.L, gs = goals(ui).filter(x => x.found && (L.needs[x.fid] || []).includes(e.id));
     const g = gs.find(x => x.fid === qFid) || gs.find(x => !x.done) || gs[0];
-    if (!g || !g.st.length) return '';
-    const n = nm(L, e.id), bad = g.st.filter(r => !r.ok), sc = E.storyCheck(L, ui.S);
-    const row = r => storyRow(ui, r, sc.stories.indexOf(r), { open: !r.ok, quest: true });
-    return `<div class="ec-goal ${g.done ? 'done' : ''}" style="--c:${reqCol(L, ui.S, g.fid)}">
+    return g && g.st.length ? g : null;
+  }
+  /* Dec 11: the goal leads, then the definition (what you change), then the data story that tests it. */
+  function goalHead(ui, e) {
+    const g = goalOf(ui, e); if (!g) return '';
+    const n = SDT.esc(nm(ui.L, e.id));
+    return `<div class="ec-goal ecg-top ${g.done ? 'done' : ''}" style="--c:${reqCol(ui.L, ui.S, g.fid)}">
       <div class="ecg-h">${g.done ? '✓' : '🎯'} ${g.done ? `“${SDT.esc(g.f.title)}” works` : `Make “${SDT.esc(g.f.title)}” work`}</div>
-      <p class="ecg-st"><b>${g.okN} of ${g.st.length}</b> data stor${g.st.length === 1 ? 'y' : 'ies'} can happen${g.done ? '. Nothing left to change here.' : '.'}</p>
-      ${g.done ? '' : `<p class="ecg-how">Change what ${SDT.esc(n)} stores, its rules or how it connects (below). A story turns ✓ the moment it can happen.</p>`}
+      ${g.done ? `<p class="ecg-how">Nothing left to change here.</p>` : `<p class="ecg-how"><b>Change ${n} below</b> until its data stor${g.st.length === 1 ? 'y' : 'ies'} can happen: what it stores, its rules and how it connects.</p>`}
+    </div>
+    <div class="ecg-step"><span>1</span>Change ${n}</div>`;
+  }
+  function goalBlock(ui, e) {
+    const g = goalOf(ui, e); if (!g) return '';
+    const L = ui.L, bad = g.st.filter(r => !r.ok), sc = E.storyCheck(L, ui.S);
+    const row = r => storyRow(ui, r, sc.stories.indexOf(r), { open: !r.ok, quest: true });
+    return `<div class="ecg-step"><span>2</span>Check its data stor${g.st.length === 1 ? 'y' : 'ies'}</div>
+    <div class="ec-goal ecg-test ${g.done ? 'done' : ''}" style="--c:${reqCol(L, ui.S, g.fid)}">
+      <p class="ecg-st"><b>${g.okN} of ${g.st.length}</b> can happen${g.done ? '.' : '. Each turns ✓ the moment your changes above make it possible.'}</p>
       <ul class="slist ecg-list">${(bad.length ? bad : g.st).map(row).join('')}</ul>
       ${bad.length && bad.length < g.st.length ? `<p class="fine">${g.st.length - bad.length} more already work${g.st.length - bad.length === 1 ? 's' : ''}.</p>` : ''}
     </div>`;
@@ -799,7 +811,7 @@
       ${qWin ? (() => { const wg = gs.find(x => x.fid === qWin); return wg ? `<div class="q-win" role="status" style="--c:${reqCol(L, S, wg.fid)}"><div class="q-tick">✓</div><b>“${SDT.esc(wg.f.title)}” is ready for launch day</b><p>${wg.st.length ? 'Every story works.' : 'Its core entities are in place.'}</p><button type="button" class="btn primary" data-qwin="1">${gs.every(x => x.done) ? 'All goals done' : 'Next goal'}</button></div>` : ''; })() : ''}
       <div class="q-foot">${S.phase > 0 ? `<button type="button" class="btn ghost q-backstep" data-act="back" title="Going back costs rework: 1 day for one step, more for further">‹ Back <span class="cost">+1d</span></button>` : ''}${all ? `<span class="q-hint">Every requirement has its core entities, defined for its stories.</span><button type="button" class="btn primary" data-act="next">${SDT.esc((() => { const p = ui.current(); return (p && (typeof p.nextLabel === 'function' ? p.nextLabel(ui) : p.nextLabel)) || 'Next'; })())} ›</button>`
         : g.done ? `<span class="q-hint">Done. ${nextOpen ? 'Next: ' + SDT.esc(nextOpen.f.title) : ''}</span><button type="button" class="btn primary" data-qnext="1">Next goal</button>`
-        : `<span class="q-hint">${g.have && !g.found ? `${g.have} of ${g.need} found. ` : ''}${g.found ? 'Tap a glowing entity to edit it' : 'Tap what the system stores or sends'}</span>`}</div>
+        : `<span class="q-hint">${g.have && !g.found ? `${g.have} of ${g.need} found. ` : ''}${g.found ? (mapOpen && E.ent(ui.L, ui.S, mapOpen) ? `Change ${SDT.esc(nm(ui.L, mapOpen))} until its data story can happen` : 'Tap a glowing entity to open it') : 'Tap what the system stores or sends'}</span>`}</div>
     </div>`;
   }
   const narrow = () => matchMedia('(max-width: 700px)').matches;
@@ -831,7 +843,8 @@
     const stories = sc.stories.map((r, k) => ({ r, k, sid: r.st.id || r.st.title })).filter(x => !x.r.st.generated || x.r.ok === false);
     const reqN = fid => { const f = L.features.find(x => x.id === fid), need = L.needs[fid] || [], have = need.filter(n => E.ent(L, S, n)).length, stops = ss.filter(x => (x.r.st.fids || []).includes(fid)), sv = stops.filter(x => x.state === 'verified').length;
       return `<button type="button" class="bpm-n bpm-req ${focusReq === fid ? 'on' : ''}" data-req="${fid}" data-mid="r:${fid}" style="--c:${reqCol(L, S, fid)}"><b>${SDT.esc(f.title)}</b><i>Users should be able to ${SDT.esc(f.fr || f.title.toLowerCase())}</i><span class="rstat"><span class="${have === need.length ? 'ok' : 'no'}">Stores ${have}/${need.length}</span><span>🔒 ${sv}/${stops.length}</span></span>${(() => { const ns = nfrsOf(L, S, fid); return ns.length ? `<span class="bpm-nfrs">${ns.map(x => nfrChip(x)).join('')}</span>` : ''; })()}</button>`; };
-    const entN = e => { const d = E.entDef(L, e.id), kind = E.kindOf(L, S, e), fs = (e.fields || []).filter(f => f !== 'id'), pl = e.plate;
+    const entN = e => { if (mapOpen === e.id) return `<div class="bpm-pop bpm-inl" data-mid="e:${e.id}" data-inl="${e.id}"><button type="button" class="bpm-x" data-mapclose="1" aria-label="Collapse ${SDT.esc(E.entName(L, S, e.id))}" title="Collapse">${SDT.icon('shrink', 14)} Done</button>${card(ui, e)}</div>`;
+      const d = E.entDef(L, e.id), kind = E.kindOf(L, S, e), fs = (e.fields || []).filter(f => f !== 'id'), pl = e.plate;
       const editMe = qg && qg.found && !qg.done && (L.needs[qg.fid] || []).includes(e.id);
       return `<button type="button" class="bpm-n bpm-ent ${mapOpen === e.id ? 'on' : ''} ${qLanded.has(e.id) ? 'landed' : ''} ${editMe ? 'edit-me' : ''}" ${editMe ? `aria-label="${SDT.esc(E.entName(L, S, e.id))}: tap to edit"` : ''} data-mapent="${e.id}" data-mid="e:${e.id}"><span class="bpm-eh">${pl ? `<span class="ec-pl pl-${pl}">${pl}</span>` : ''}<b>${SDT.esc(E.entName(L, S, e.id))}</b><span class="kind" title="${SDT.esc(kind)}">${SDT.esc(String(kind).replace(/ \(.*\)/, ''))}</span></span><code>${SDT.esc(E.table(L, S, e.id))}</code><span class="bpm-fs">${fs.slice(0, 6).map(f => `<span>${SDT.esc(SDT.snake(f))}</span>`).join('')}${fs.length > 6 ? `<span class="more">+${fs.length - 6}</span>` : ''}</span>${d.line ? '<small class="bpm-li">line item</small>' : ''}${editMe ? '<span class="bpm-edit">✎ Tap to edit</span>' : ''}${(() => { const ns = entNfrs(L, S, e.id); return ns.length ? `<span class="bpm-nfrs ent">${ns.map(x => `<span class="bpm-nfr d" data-ecell="${SDT.esc(e.id + '|' + x.q.id)}" title="${SDT.esc(x.q.name)} ${SDT.esc(x.target)}, from ${SDT.esc(x.from.map(f => (L.features.find(y => y.id === f) || {}).title || f).join(', '))}">${SDT.icon(x.q.icon || 'check', 12)} <b>${SDT.esc(x.target)}</b> <i>from ${SDT.esc((L.features.find(y => y.id === x.from[0]) || {}).title || x.from[0])}${x.from.length > 1 ? ' +' + (x.from.length - 1) : ''}</i></span>`).join('')}</span>` : ''; })()}</button>`; };
     const qg = qDraw ? goals(ui).find(x => x.fid === qFid) : null;
@@ -852,8 +865,8 @@
     function pickN(fid, f, miss) { const need = (L.needs[fid] || []).length, got = need - miss;
       return `<div class="bpm-n bpm-pick" data-mid="g:${fid}" style="--c:${reqCol(L, S, fid)}" role="group" aria-label="${SDT.esc(f.title)}: find its core entities">
         <div class="pk-h"><span class="pk-q" aria-hidden="true">?</span><b><small>The requirement</small>Users should be able to ${SDT.esc(f.fr || String(f.title).toLowerCase())}.</b></div>
-        <details class="pk-what" ${E.ents(L, S).length ? '' : 'open'}><summary>What's a core entity?</summary><p>A thing your system stores or sends. Each one becomes a database table and an API resource. A ride app has Rider, Driver and Trip.</p></details>
-        <p class="pk-do"><span class="pk-tap" aria-hidden="true">👆</span><span>${SDT.castOn() ? "Tap them in what people said." : "Tap them in the text below."} <span class="cost">+${L.entityDays}d</span> each</span></p>
+        <details class="pk-what" ${E.ents(L, S).length ? '' : 'open'}><summary>What's a core entity?</summary><p>A thing your system stores or sends. Each one becomes a database table and an API resource.</p><p class="pk-ex"><b>Example</b> (not this problem): a ride app's core entities are Rider, Driver and Trip.</p></details>
+        <p class="pk-do"><span class="pk-tap" aria-hidden="true">👆</span><span><b>Tap only what this requirement can't work without.</b> <span class="cost">+${L.entityDays}d</span> each<small class="pk-focus">Most words below are distractions. Every extra entity costs days and clutters the design.</small></span></p>
         ${(() => { const ns = nfrsOf(L, S, fid).filter(x => DATAQ.includes(x.q.id)); return ns.length ? `<p class="pk-nfr">You decided ${ns.map(x => nfrChip(x)).join(' ')} What it stores carries that.</p>` : ''; })()}
         ${heard(ui, { fid, bare: true })}
         <div class="pk-ft">${need > 1 ? `<span class="pk-n">${got} of ${need} found</span>` : ''}<label class="htoggle"><input type="checkbox" data-shownouns="1" ${showNouns ? 'checked' : ''}> Underline the nouns for me</label><button type="button" class="lnk pk-from" data-carry="1">↺ From your requirements</button></div></div>`; }
@@ -869,7 +882,6 @@
       <div class="bpm-ctl"><button type="button" data-mapzoom="in" aria-label="Zoom in">+</button><button type="button" data-mapzoom="out" aria-label="Zoom out">−</button><button type="button" data-mapzoom="fit" aria-label="Fit: show the whole blueprint" title="Fit: show the whole blueprint">${SDT.icon('fit', 16)}</button>${bpEdit ? `<button type="button" data-bpedit="0" aria-label="Leave full screen" title="Leave full screen">${SDT.icon('shrink', 16)}</button>` : narrow() ? '' : `<button type="button" data-bpedit="1" aria-label="Full screen" title="Full screen">${SDT.icon('expand', 16)}</button>`}</div>
       ${E.buildable(L, S).length ? `<button type="button" class="bpm-from" data-carry="1">↺ From your requirements</button>` : ''}
       <div class="bpm-key"><span><i class="k1"></i>stores</span><span><i class="k2"></i>story walks it</span><span><i class="k3"></i>relationship</span></div>
-      ${mapOpen && E.ent(L, S, mapOpen) ? `<div class="bpm-pop"><button type="button" class="bpm-x" data-mapclose="1" aria-label="Close">×</button>${card(ui, E.ent(L, S, mapOpen))}</div>` : ''}
     </div>`;
   }
   function mapPaint(root, ui) {
@@ -906,6 +918,22 @@
   function camApply(m) { const w = m.querySelector('.bpm-world'); if (w) camClamp(m, w); if (w) w.style.transform = `translate(${cam.x}px,${cam.y}px) scale(${cam.k})`; }
   function camFit(m) { const w = m.querySelector('.bpm-world'); if (!w) return; const fw = m.clientWidth, fh = m.clientHeight, W = w.scrollWidth, H = w.scrollHeight; cam.k = Math.max(carrying ? Math.min(.55, (fh - 30) / H, (fw - 20) / W) : .55, Math.min(1, (fw - 30) / W, carrying ? (fh - 30) / H : 9)); cam.x = Math.max(10, (fw - W * cam.k) / 2); cam.y = 12; cam.fit = true; camApply(m); }
   function camZoom(m, f, cx, cy) { const r = m.getBoundingClientRect(); cx = cx == null ? r.width / 2 : cx - r.left; cy = cy == null ? r.height / 2 : cy - r.top; const k = Math.max(.45, Math.min(2.2, cam.k * f)); cam.x = cx - (cx - cam.x) * k / cam.k; cam.y = cy - (cy - cam.y) * k / cam.k; cam.k = k; camApply(m); }
+  /* An entity opens in place (Dec 11): the card grows where the entity sits, the camera glides to it at full size,
+     and the card scrolls inside itself when it is taller than the frame. */
+  let inlFramed = null;
+  function camInl(m) {
+    const n = m.querySelector('.bpm-inl'), w = m.querySelector('.bpm-world');
+    if (!n || !w) { inlFramed = null; return; }
+    const fw = m.clientWidth, fh = m.clientHeight;
+    const nw = Math.min(390, fw - 72); n.style.width = nw + 'px';
+    if (inlFramed !== n.dataset.inl) {
+      inlFramed = n.dataset.inl; cam.k = 1;
+      let x = 0, y = 0, el = n; while (el && el !== w) { x += el.offsetLeft; y += el.offsetTop; el = el.offsetParent; }
+      if (!matchMedia('(prefers-reduced-motion: reduce)').matches) { w.style.transition = 'transform .45s cubic-bezier(.4,0,.2,1)'; setTimeout(() => { w.style.transition = ''; }, 500); }
+      cam.x = Math.max(12, (fw - 52 - nw) / 2) - x; cam.y = 12 - y; camApply(m);
+    }
+    n.style.maxHeight = Math.max(200, (fh - 24) / cam.k) + 'px';
+  }
   /* The quest frames its open slot: whole at a readable size, near the top, the requirement's line coming in from the left. */
   function camPick(m) {
     const n = m.querySelector('.bpm-pick'), w = m.querySelector('.bpm-world'); if (!n || !w) return;
@@ -940,6 +968,7 @@
   function wireMap(root, ui) {
     const m = root.querySelector('[data-bpm]'); if (!m) return;
     if (!cam.fit) { camFit(m); if (!carrying) camPick(m); } else camApply(m);
+    camInl(m);
     mapPaint(root, ui);
     const pts = new Map(); let start = null, moved = false, pinch = null;
     m.addEventListener('pointerdown', ev => {
