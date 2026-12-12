@@ -68,7 +68,7 @@ for a in $areas; do
   case "$a" in
     scope)  add meeting node $T/nextt.js; add cards-alike node $T/fcards.js; add bulk-effort-hi node $T/hians.js; add pitches-view node $T/grid.js; add questions-in-place node $T/qplace.js ;;
     invest) add board-room node $T/board.js; add handshake node $T/shake.js; add catch-up node $T/late.js; add questions-in-place node $T/qplace.js ;;
-    model)  add entities node $T/ent.js; add toolbox node $T/tools.js; add req-map node $T/map.js; add story-one node $T/one.js; add heard node $T/heard.js; add must-ship node $T/must.js; add item-noun node $T/item.js; add interview-list node $T/coachent.js; add refine node $T/refine.js;  add bpmap node $T/bpmap.js; add model-help node $T/mhelp.js; add tool-tap node $T/toolarm.js; add tool-sheet node $T/tpick.js; add quest-moves node $T/qtools.js ;;
+    model)  add entities node $T/ent.js; add toolbox node $T/tools.js; add req-map node $T/map.js; add story-one node $T/one.js; add heard node $T/heard.js; add must-ship node $T/must.js; add item-noun node $T/item.js; add interview-list node $T/coachent.js; add refine node $T/refine.js;  add bpmap node $T/bpmap.js; add model-help node $T/mhelp.js; add tool-tap node $T/toolarm.js; add tool-sheet node $T/tpick.js; add quest-moves node $T/qtools.js; add entity-hi-shape node $T/hient.js ;;
     walk)   add rooms node $T/walkt.js ;;
     layout) add phone-beats node $T/pbeat.js; add room-fold node $T/fold.js; add docked-layouts node $T/dock.js; add board-room node $T/board.js ;;
     a11y)   add contrast-rx env LV=rx-1 node $T/a11y.js; add contrast-snip env LV=links-1 node $T/a11y.js; add targets-text node $T/a11y2.js ;;

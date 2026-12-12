@@ -4178,3 +4178,21 @@ body.nocast .stage-wrap,body.nocast .room-inline,body.nocast .meeting-stage{disp
 .ec-row.tools.inl .toolpick{grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:5px}
 .ec-row.tools.inl .tpick{padding:4px 8px;border-left-width:4px}
 .ec-row.tools.inl .tpick small{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;line-height:1.3}
+/* Dec 12: entities in Hello Interview's shape: Link { short_code long_url } */
+.hient{font:13px/1.5 ui-monospace,SFMono-Regular,Menlo,monospace;background:#f6f8fb;border:1px solid #dbe3ee;border-radius:10px;padding:8px 12px;margin:4px 0 2px;color:#1b2a3a}
+.hient .hin{font:800 15px Nunito,sans-serif;color:#1b2a3a}
+.hient .hib{color:#55657a;font-weight:700}
+.hient .hil{display:flex;flex-direction:column;align-items:flex-start;gap:2px;padding-left:18px}
+.hif{all:unset;box-sizing:border-box;display:inline-flex;align-items:center;gap:8px;min-height:26px;padding:0 6px;border-radius:6px;cursor:pointer;color:#1b2a3a}
+.hif code{font:700 13px ui-monospace,SFMono-Regular,Menlo,monospace;color:inherit;background:none;padding:0}
+.hif.on:hover,.hif.on:focus-visible{background:#fde8e6;outline:2px solid #c94230}
+.hif .hix{color:#a3271b;font:700 13px Nunito,sans-serif}
+.hif.fixed,.hif.fk{cursor:default;color:#55657a}
+.hif.fk small{font:600 11px Nunito,sans-serif;color:#55657a}
+.hif.add{color:#1d5fae;font:700 13px Nunito,sans-serif;border:1px dashed #9db4d3;margin-top:2px}
+.hif.add:focus-visible,.hif.add:hover{background:#e8f0fb}
+.bpm-hi{display:flex;flex-direction:column;align-items:flex-start;font:12px/1.45 ui-monospace,SFMono-Regular,Menlo,monospace;color:#1b2a3a;margin-top:2px}
+.bpm-hi .b{color:#55657a;font-weight:700}
+.bpm-hi .f{padding-left:14px;font-weight:700}
+.bpm-hi .f.more,.bpm-hi .f.none{font:italic 600 11px Nunito,sans-serif;color:#55657a}
+.tidle{margin:4px 0 6px;font:600 12px Nunito,sans-serif;color:#55657a}
