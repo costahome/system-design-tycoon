@@ -232,7 +232,7 @@ SDT.define('level', 'links-1', {
     { id: 'open', who: 'customer', title: 'Ava opens snip.link/x7Gq2.', fids: ['redirect'], win: 'Ava: Tapped it, landed right on the page.', lose: 'Ava: The link goes nowhere.', payoff: 'Every short link opened the page it promised.',
       needs: [{ e: 'link', f: 'shortCode' }, { e: 'link', f: 'longUrl' }], fix: 'A Link with a short code and the long URL it opens.', breaks: 'redirect' },
     { id: 'clash', who: 'customer', title: 'Two people shorten different pages at the same instant.', fids: ['shorten', 'redirect'], win: 'Sam: My link opens my page. Not hers.', lose: 'Sam: My short link opens someone else\'s page?!', payoff: 'Millions of links, and no two ever shared a code.',
-      needs: [{ e: 'link', f: 'shortCode' }, { e: 'link', flag: 'unique' }], fix: 'A unique index on the short code, so a clash is caught and retried.',
+      needs: [{ e: 'link', f: 'shortCode' }, { e: 'link', f: 'longUrl' }, { e: 'link', flag: 'unique' }], fix: 'Each Link keeps its own long URL, and a unique index on the short code catches a clash so it is retried.',
       fail: { rep: 0.08, cost: 6000, label: 'Two links shared one code: visitors landed on the wrong page' } },
     { id: 'alias', who: 'marketing', title: 'Max asks for snip.link/spring-sale. So does a rival brand.', fids: ['custom'], win: 'Max: Got spring-sale. The rival got a polite "taken".', lose: 'Max: The rival overwrote MY alias!', payoff: 'Taken aliases stayed taken.',
       needs: [{ e: 'link', f: 'shortCode' }, { e: 'link', flag: 'unique' }], fix: 'An alias is a short code someone chose: the same column, the same unique index.', breaks: 'custom' },
