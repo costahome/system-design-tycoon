@@ -217,7 +217,7 @@ SDT.define('level', 'places-1', {
     { id: 'page', who: 'customer', title: 'Ana opens Luna Tacos.', fids: ['view'], win: 'Ana: 2,140 reviews, newest first.', lose: 'Ana: No reviews attached to it.', payoff: 'Every business page showed its reviews.',
       needs: [{ e: 'review', link: 'business' }], fix: 'A Review belongs to a Business.', breaks: 'view' },
     { id: 'write', who: 'customer', title: 'Kai gives Luna Tacos five stars.', fids: ['review'], win: 'Kai: Posted. My five stars, my words.', lose: 'Kai: Whose review is this?', payoff: 'Every review kept its writer and its place.',
-      needs: [{ e: 'review', link: 'user' }, { e: 'review', link: 'business' }, { e: 'review', f: 'rating' }], fix: 'A Review belongs to a User and a Business, with its rating.', breaks: 'review' },
+      needs: [{ e: 'review', f: 'text' }, { e: 'review', link: 'user' }, { e: 'review', link: 'business' }, { e: 'review', f: 'rating' }], fix: 'A Review belongs to a User and a Business, with its rating.', breaks: 'review' },
     { id: 'stuff', who: 'ops', title: 'A restaurant owner posts five stars for himself, fifty times.', fids: ['review'], win: 'Rio: The second one got a polite "you already reviewed this".', lose: 'Rio: Fifty five-star reviews from one account.', payoff: 'One person, one review, one place.',
       needs: [{ e: 'review', flag: 'unique' }], fix: 'A unique constraint on (user, business).',
       fail: { rep: 0.06, cost: 5000, label: 'Ratings were stuffed: one account, many reviews' } },

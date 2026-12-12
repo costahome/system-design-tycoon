@@ -219,7 +219,7 @@ SDT.define('level', 'files-1', {
   },
   stories: [
     { id: 'put', who: 'customer', title: 'Ava drops a 40 MB slide deck in from her laptop.', fids: ['upload'], win: 'Ava: Up in seconds, and it shows as ready.', lose: 'Ava: It says uploaded, but where is it?', payoff: 'Every upload landed, and knew where its bytes were.',
-      needs: [{ e: 'file', f: 'name' }, { e: 'file', f: 'blobKey' }, { e: 'file', link: 'user' }], fix: 'A File row with its name, its owner and the key of its bytes in storage.', breaks: 'upload' },
+      needs: [{ e: 'file', f: 'size' }, { e: 'file', f: 'name' }, { e: 'file', f: 'blobKey' }, { e: 'file', link: 'user' }], fix: 'A File row with its name, its owner and the key of its bytes in storage.', breaks: 'upload' },
     { id: 'get', who: 'customer', title: 'Ava opens the deck on her phone at the airport.', fids: ['download'], win: 'Ava: Opened straight away.', lose: 'Ava: My phone cannot find the file.', payoff: 'Every file opened wherever its owner was.',
       needs: [{ e: 'file', f: 'blobKey' }, { e: 'file', f: 'status' }], fix: 'A File with the key of its bytes, and a status, so half-uploaded files are never handed out.', breaks: 'download' },
     { id: 'resume', who: 'customer', title: 'Kai uploads a 20 GB video. The hotel Wi-Fi drops at 80%.', fids: ['upload'], win: 'Kai: It picked up right where it stopped.', lose: 'Kai: Back to 0%. Again.', payoff: 'Big uploads survived bad networks.',
@@ -227,7 +227,7 @@ SDT.define('level', 'files-1', {
     { id: 'verify', who: 'ops', title: 'One part of an upload arrives damaged.', fids: ['upload'], win: 'Ops: The checksum caught it; the app sent that part again.', lose: 'Ops: A customer opened a corrupted file. It looked fine to us.', payoff: 'No damaged file was ever marked ready.',
       needs: [{ e: 'file', f: 'fingerprint' }], fix: 'A content fingerprint on the File, checked against what storage received.' },
     { id: 'shareit', who: 'customer', title: 'Ava shares the deck with three colleagues.', fids: ['share'], win: 'Sam: It is in my "Shared with me". Opened it.', lose: 'Sam: She says she shared it. I see nothing.', payoff: 'Every share reached the right people.',
-      needs: [{ e: 'share', link: 'user' }, { e: 'share', link: 'file' }], fix: 'A Share line between the User and the File: one row per person per file.', breaks: 'share' },
+      needs: [{ e: 'share', f: 'recipientEmail' }, { e: 'share', link: 'user' }, { e: 'share', link: 'file' }], fix: 'A Share line between the User and the File: one row per person per file.', breaks: 'share' },
     { id: 'withme', who: 'customer', title: 'Sam opens "Shared with me" and has 2,000 shared files.', fids: ['share'], win: 'Sam: The list loads instantly.', lose: 'Sam: It spins forever.', payoff: '"Shared with me" stayed fast at any size.',
       needs: [{ e: 'share', link: 'user' }], fix: 'Shares belong to the person they were shared with, so "shared with me" is one lookup by user, not a scan of every file.', breaks: 'share' },
     { id: 'changes', who: 'customer', title: 'Ava renames a file on her laptop; her phone is open.', fids: ['sync'], win: 'Ava: The phone shows the new name a moment later.', lose: 'Ava: My phone still shows the old one.', payoff: 'Devices stayed in step.',

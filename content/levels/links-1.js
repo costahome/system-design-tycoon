@@ -235,7 +235,7 @@ SDT.define('level', 'links-1', {
       needs: [{ e: 'link', f: 'shortCode' }, { e: 'link', f: 'longUrl' }, { e: 'link', flag: 'unique' }], fix: 'Each Link keeps its own long URL, and a unique index on the short code catches a clash so it is retried.',
       fail: { rep: 0.08, cost: 6000, label: 'Two links shared one code: visitors landed on the wrong page' } },
     { id: 'alias', who: 'marketing', title: 'Max asks for snip.link/spring-sale. So does a rival brand.', fids: ['custom'], win: 'Max: Got spring-sale. The rival got a polite "taken".', lose: 'Max: The rival overwrote MY alias!', payoff: 'Taken aliases stayed taken.',
-      needs: [{ e: 'link', f: 'shortCode' }, { e: 'link', flag: 'unique' }], fix: 'An alias is a short code someone chose: the same column, the same unique index.', breaks: 'custom' },
+      needs: [{ e: 'link', f: 'longUrl' }, { e: 'link', f: 'shortCode' }, { e: 'link', flag: 'unique' }], fix: 'An alias is a short code someone chose: the same column, the same unique index.', breaks: 'custom' },
     { id: 'expire', who: 'marketing', title: 'The spring sale ends on Sunday at midnight.', fids: ['expire'], win: 'Max: Monday morning, the sale link politely says it has ended.', lose: 'Max: The sale ended, but the link still sells at sale prices!', payoff: 'Promo links switched off right on time.',
       needs: [{ e: 'link', f: 'expiresAt' }], fix: 'An expiry date on the Link, checked on every redirect.', breaks: 'expire' },
     { id: 'mine', who: 'customer', title: 'A brand manager looks for last month\'s links.', fids: ['mylinks'], win: 'Sam: All 40 links, newest first.', lose: 'Sam: Which of these links are mine?', payoff: 'Brands found their own links in seconds.',

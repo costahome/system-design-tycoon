@@ -224,9 +224,9 @@ SDT.define('level', 'feed-1', {
     { id: 'older', who: 'customer', title: 'Kai scrolls back to last week while new posts arrive.', fids: ['page'], win: 'Kai: No repeats, no gaps.', lose: 'Kai: I keep seeing the same posts.', payoff: 'Scrolling never repeated a post.',
       needs: [{ e: 'post', f: 'createdAt' }], fix: 'Page with a cursor: the time of the oldest post already seen.', breaks: 'page' },
     { id: 'pic', who: 'marketing', title: 'Ana adds a photo to her post.', fids: ['media'], win: 'Max: The photo loads in a blink, everywhere.', lose: 'Max: The post has no idea where its photo went.', payoff: 'Every photo found its post.',
-      needs: [{ e: 'post', f: 'mediaUrl' }], fix: 'A photo address on the Post; the bytes in Blob Storage.', breaks: 'media' },
+      needs: [{ e: 'post', f: 'text' }, { e: 'post', f: 'mediaUrl' }], fix: 'A photo address on the Post; the bytes in Blob Storage.', breaks: 'media' },
     { id: 'typo', who: 'customer', title: 'Ana fixes a typo in her post.', fids: ['edit'], win: 'Ana: Fixed, and marked edited.', lose: 'Ana: The typo is still there in some feeds.', payoff: 'Edits showed up everywhere.',
-      needs: [{ e: 'post', f: 'editedAt' }, { no: ['user', 'followerCount'] }], fix: 'An edited time on the Post, and caches invalidated on edit.', breaks: 'edit' }
+      needs: [{ e: 'post', f: 'text' }, { e: 'post', f: 'editedAt' }, { no: ['user', 'followerCount'] }], fix: 'An edited time on the Post, and caches invalidated on edit.', breaks: 'edit' }
   ],
   presets: { good: 'good', bad: 'bad' },
   validate: { cost: 1000, days: 0.25, one: { cost: 200, days: 0.05 }, fail: { days: 0.25, perItem: 0.05 }, audit: { cost: 400, days: 0.1 } },

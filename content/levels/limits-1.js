@@ -231,9 +231,9 @@ SDT.define('level', 'limits-1', {
       needs: [{ e: 'client', flag: 'contended' }], fix: 'Check, refill and take a token in one atomic step (a Lua script in Redis).',
       fail: { rep: 0.03, cost: 3000, label: 'Busy keys ran well over their limits' } },
     { id: 'upgrade', who: 'marketing', title: 'Acme moves to the paid plan.', fids: ['plans'], win: 'Max: Acme got 10x the limit the moment they paid.', lose: 'Max: Acme paid, and still got the free limit.', payoff: 'Paid plans meant higher limits, right away.',
-      needs: [{ e: 'client', link: 'plan' }, { e: 'rule', link: 'plan' }], fix: 'A Client belongs to a Plan, and a Plan has its Rules.', breaks: 'plans' },
+      needs: [{ e: 'plan', f: 'name' }, { e: 'client', link: 'plan' }, { e: 'rule', link: 'plan' }], fix: 'A Client belongs to a Plan, and a Plan has its Rules.', breaks: 'plans' },
     { id: 'halve', who: 'ops', title: 'During an incident, Rio halves the free limit.', fids: ['rules'], win: 'Rio: Every gateway used the new limit within a minute.', lose: 'Rio: There was nothing to change without a deploy.', payoff: 'Limits changed in a minute, without a deploy.',
-      needs: [{ e: 'rule', f: 'limit' }], fix: 'Rules kept as data, read by every gateway.', breaks: 'rules' },
+      needs: [{ e: 'rule', f: 'windowSeconds' }, { e: 'rule', f: 'limit' }], fix: 'Rules kept as data, read by every gateway.', breaks: 'rules' },
     { id: 'left', who: 'customer', title: 'Ana checks how many calls she has left this minute.', fids: ['usage'], win: 'Ana: 37 left, resets in 22 seconds.', lose: 'Ana: No idea how close I am.', payoff: 'Developers saw their limits before hitting them.',
       needs: [{ e: 'client', f: 'apiKey' }, { no: ['client', 'requestCount'] }], fix: 'Read the bucket for the key from Redis; never keep a count on the client row.', breaks: 'usage' }
   ],

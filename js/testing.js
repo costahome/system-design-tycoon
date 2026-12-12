@@ -80,6 +80,22 @@
         }));
         return bad.length ? 'Nothing said names: ' + bad.join(', ') : true;
       });
+      check(G, 'Each requirement with data stories checks the fields it writes', () => {
+        /* Dec 11: Snip's Shorten goal never checked long_url, so adding it did nothing for that goal and the player could not tell why.
+           For every write call (API op with a body), each body field that a stored entity really holds must appear in a need of a story
+           of that same requirement, when the requirement has stories at all (one with none finishes when its entities are found). */
+        const ref = L.modelRef || {}, bad = [];
+        L.api.ops.filter(o => !o.read && (o.body || []).length).forEach(o => {
+          const sts = (L.stories || []).filter(st => (st.fids || []).includes(o.fid)); if (!sts.length) return;
+          const ws = (o.touch && o.touch.w) || o.match.map(m => m.res);
+          o.body.forEach(f => {
+            const holders = ws.filter(e => ((ref[e] || {}).fields || []).includes(f)); if (!holders.length) return;
+            const ok = sts.some(st => (st.needs || []).some(n => n.f === f && holders.includes(n.e)));
+            if (!ok) bad.push(`${o.fid} writes ${holders[0]}.${f}`);
+          });
+        });
+        return bad.length ? 'No story of the requirement checks: ' + [...new Set(bad)].join(', ') : true;
+      });
       check(G, 'NFR key and locks use real features and qualities', () => {
         const qs = L.qualities.map(q => q.id);
         const cells = L.nfrKey.map(k => k.cell).concat(Object.keys(L.locked || {}));
